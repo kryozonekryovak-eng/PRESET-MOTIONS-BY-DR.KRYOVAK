@@ -1,5 +1,8 @@
 name: Build VST3
-workflow_dispatch] windows-latest
+on: [push, workflow_dispatch]
+jobs:
+  build-windows:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - name: Configure
