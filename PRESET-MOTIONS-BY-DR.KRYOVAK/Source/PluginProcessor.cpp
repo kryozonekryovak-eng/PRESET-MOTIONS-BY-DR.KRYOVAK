@@ -4,7 +4,8 @@
 
 static constexpr double kTwoPi = 6.28318530717958647692;
 
-PresetFlowDark: AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+PresetFlowDarkProcessor::PresetFlowDarkProcessor()
+    : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       apvts(*this, nullptr, "PARAMS", createParameterLayout()) {}
 
 juce::AudioProcessorValueTreeState::ParameterLayout PresetFlowDarkProcessor::createParameterLayout() {
@@ -33,10 +34,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout PresetFlowDarkProcessor::cre
 
 void PresetFlowDarkProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     currentSampleRate = sampleRate;
-    juce::spec { sampleRate, static_cast<juce::uint32>(samplesPerBlock), 1 };.prepare(spec); hpFilterR.prepare(spec);
-    hpFilterL.setType(juce::hpFilterR.setType(juce::dsp::StateVariableTPTFilterType::highpass);
+    juce::dsp::ProcessSpec spec { sampleRate, static_cast<juce::uint32>(samplesPerBlock), 1 };
+    hpFilterL.prepare(spec);
+    hpFilterR.prepare(spec);
+    hpFilterL.setType(juce::dsp::StateVariableTPTFilterType::highpass);
+    hpFilterR.setType(juce::dsp::StateVariableTPTFilterType::highpass);
 
-    lpFilterL.prepare(spec); lpFilterR.prepare(spec);
+    lpFilterL.prepare(spec);
+    lpFilterR.prepare(spec);
     lpFilterL.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
     lpFilterR.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
 
@@ -57,8 +62,7 @@ void PresetFlowDarkProcessor::setCurrentProgram(int index) {
     currentPresetIndex.store(juce::jlimit(0, static_cast<int>(list.size()) - 1, index));
 }
 
-const juce::String PresetFlowDarkProcessor::getProgramName(int index) {
-    const auto& list = getDarkTrapPresets();
+const juPresetFlowDarkProcessor::getProgramName(int index) {DarkTrapPresets();
     if (index >= 0 && index < static_cast<int>(list.size()))
         return list[index].id + " - " + list[index].name;
     return {};
@@ -103,7 +107,11 @@ float PresetFlowDarkProcessor::renderOsc(int type, double phase) {
     }
 }
 
-void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer,midiMessages) {    for (const auto metadata : midiMessages) {
+void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
+    juce::ScopedNoDenormals noDenormals;
+    buffer.clear();
+
+    for (const auto metadata : midiMessages) {
         auto msg = metadata.getMessage();
         if (msg.isNoteOn()) noteOn(msg.getNoteNumber(), msg.getFloatVelocity());
         else if (msg.isNoteOff()) noteOff(msg.getNoteNumber());
@@ -178,8 +186,7 @@ void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer,midi
                 env = v.envTime < atk ? (v.envTime / atk) : juce::jmax(static_cast<double>(sus), 1.0 - (v.envTime - atk) * 0.5);
                 v.envTime += 1.0 / currentSampleRate;
             } else {
-                env = v.releaseStartVal * std::max(0.0, 1.0 - (v.releaseTime / rel));
-                v.releaseTime += 1.0 / currentSampleRate;
+                env = v.releaseStartVal *1.0 - (v.releaseTime / rel));.releaseTime += 1.0 / currentSampleRate;
                 if (v.releaseTime >= rel) { v.active = false; continue; }
             }
 
@@ -224,8 +231,9 @@ void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer,midi
             pan = static_cast<float>(std::sin(spinPhase * kTwoPi)) * 0.85f;
             spinPhase += spinHz / currentSampleRate;
         }
-        float dryL = filteredL * (1.0f - std::max(0.0f, pan));
-        float dryR = filteredR * (1.0f +pan));SamplesL + delayLen) % delayLen;
+        float dryL = filteredL * (1.0f -pan));f + std::min(0.0f, pan));
+
+        int rPosL = (delayWritePos - dSamplesL + delayLen) % delayLen;
         int rPosR = (delayWritePos - dSamplesR + delayLen) % delayLen;
         float dL = delayBufL[rPosL];
         float dR = delayBufR[rPosR];
@@ -238,10 +246,7 @@ void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer,midi
         rmsAcc += outL[i] * outL[i] + outR[i] * outR[i];
     }
 
-    currentRmsLevel.store(std::sqrt(rmsAcc / (numSamples * 2.0f)));
-}
-
-void PresetFlowDarkProcessor::getStateInformation(juce::MemoryBlock& destData) {
+    currentRmsLevel.store(/ (numSamples * 2.0f)));Processor::getStateInformation(juce::MemoryBlock& destData) {
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     copyXmlToBinary(*xml, destData);
@@ -250,7 +255,8 @@ void PresetFlowDarkProcessor::getStateInformation(juce::MemoryBlock& destData) {
 void PresetFlowDarkProcessor::setStateInformation(const void* data, int sizeInBytes) {
     std::unique_ptr<juce::XmlElement> xmlState(getXmlFromBinary(data, sizeInBytes));
     if (xmlState && xmlState->hasTagName(apvts.state.getType()))
-        apvts.replaceState(}
+        apvts.replaceState(juce::ValueTree::fromXml(*xmlState));
+}
 
 juce::AudioProcessorEditor* PresetFlowDarkProcessor::createEditor() {
     return new PresetFlowDarkEditor(*this);
