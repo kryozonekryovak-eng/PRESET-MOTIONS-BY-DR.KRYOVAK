@@ -269,7 +269,7 @@ PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
 // RECONSTRUCTED: the original file was cut off before this point.
 // If your PluginEditor.h already defines this destructor inline, delete this block.
 // If the header does not declare it, add:  ~PresetFlowDarkEditor() override;
-PresetFlowDarkEditor::~PresetFlowDarkEditor() {
+Source/PluginProcessor.cpp
     stopTimer();
     setLookAndFeel(nullptr);
 }
