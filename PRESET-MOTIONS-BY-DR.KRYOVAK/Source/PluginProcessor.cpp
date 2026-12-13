@@ -1,269 +1,318 @@
-#include "PluginProcessor.h"
 #include "PluginEditor.h"
-#include <cmath>
 
-static constexpr double kTwoPi = 6.28318530717958647692;
-
-PresetFlowDarkProcessor::PresetFlowDarkProcessor()
-    : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts(*this, nullptr, "PARAMS", createParameterLayout()) {}
-
-juce::AudioProcessorValueTreeState::ParameterLayout PresetFlowDarkProcessor::createParameterLayout() {
-    std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("volume", "Master", 0.0f, 1.0f, 0.78f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("attack", "Attack", 0.004f, 0.8f, 0.03f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("sustain", "Sustain", 0.05f, 1.0f, 0.65f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("release", "Release", 0.05f, 2.0f, 0.45f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("vecX", "Vector X", 0.0f, 1.0f, 0.5f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("vecY", "Vector Y", 0.0f, 1.0f, 0.5f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("hp", "Highpass", 20.0f, 4000.0f, 40.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("lp", "Lowpass", 200.0f, 16000.0f, 8500.0f));
-    params.push_back(std::make_unique<juce::AudioParameterChoice>("lfoRate", "LFO Rate", juce::StringArray{"1/1", "1/2", "1/4", "1/8", "1/16", "1/32"}, 2));
-    params.push_back(std::make_unique<juce::AudioParameterBool>("autoFlick", "Auto-Flick", true));
-    params.push_back(std::make_unique<juce::AudioParameterBool>("sidechain", "Sidechain", true));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("scDepth", "Sidechain Duck", 0.0f, 0.95f, 0.80f));
-    params.push_back(std::make_unique<juce::AudioParameterBool>("gateOn", "Gate On", false));
-    params.push_back(std::make_unique<juce::AudioParameterChoice>("gateMode", "Gate FX", juce::StringArray{"BOUNCY", "RHYTHMIC", "ARP", "PITCH DN", "PITCH UP", "STUTTER", "GLITCH HOP", "OCT JUMP"}, 0));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("delayMix", "Ping Pong Delay", 0.0f, 0.85f, 0.28f));
-    params.push_back(std::make_unique<juce::AudioParameterChoice>("spin", "Spin", juce::StringArray{"OFF", "SLOW", "MED", "FAST"}, 0));
-    params.push_back(std::make_unique<juce::AudioParameterChoice>("chordMode", "Chord Mode", juce::StringArray{"PRESET", "MIN", "MAJ"}, 1));
-    params.push_back(std::make_unique<juce::AudioParameterChoice>("chordRoot", "Chord Root", juce::StringArray{"A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#"}, 3));
-    params.push_back(std::make_unique<juce::AudioParameterBool>("texturize", "Texturize Chords", true));
-    return { params.begin(), params.end() };
-}
-
-void PresetFlowDarkProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
-    currentSampleRate = sampleRate;
-    juce::dsp::ProcessSpec spec { sampleRate, static_cast<juce::uint32>(samplesPerBlock), 1 };
-    hpFilterL.prepare(spec);
-    hpFilterR.prepare(spec);
-    hpFilterL.setType(juce::dsp::StateVariableTPTFilterType::highpass);
-    hpFilterR.setType(juce::dsp::StateVariableTPTFilterType::highpass);
-
-    lpFilterL.prepare(spec);
-    lpFilterR.prepare(spec);
-    lpFilterL.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
-    lpFilterR.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
-
-    int maxDelay = static_cast<int>(sampleRate * 2.0);
-    delayBufL.assign(maxDelay, 0.0f);
-    delayBufR.assign(maxDelay, 0.0f);
-    delayWritePos = 0;
-}
-
-void PresetFlowDarkProcessor::releaseResources() {}
-
-bool PresetFlowDarkProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
-    return layouts.getMainOutputChannelSet() == juce::AudioChannelSet::stereo();
-}
-
-void PresetFlowDarkProcessor::setCurrentProgram(int index) {
-    const auto& list = getDarkTrapPresets();
-    currentPresetIndex.store(juce::jlimit(0, static_cast<int>(list.size()) - 1, index));
-}
-
-const juce::String PresetFlowDarkProcessor::getProgramName(int index) {
-    const auto& list = getDarkTrapPresets();
-    if (index >= 0 && index < static_cast<int>(list.size()))
-        return list[index].id + " - " + list[index].name;
-    return {};
-}
-
-void PresetFlowDarkProcessor::noteOn(int note, float vel) {
-    for (auto& v : voices) {
-        if (!v.active) {
-            v.active = true;
-            v.midiNote = note;
-            v.velocity = vel;
-            v.envTime = 0.0;
-            v.releasing = false;
-            v.phaseA = v.phaseB = v.phaseC = v.phaseD = v.phaseSub = v.phaseFm = 0.0;
-            return;
-        }
-    }
-    voices[0].active = true;
-    voices[0].midiNote = note;
-    voices[0].velocity = vel;
-    voices[0].envTime = 0.0;
-    voices[0].releasing = false;
-}
-
-void PresetFlowDarkProcessor::noteOff(int note) {
-    for (auto& v : voices) {
-        if (v.active && v.midiNote == note && !v.releasing) {
-            v.releasing = true;
-            v.releaseTime = 0.0;
-            v.releaseStartVal = 1.0;
-        }
-    }
-}
-
-float PresetFlowDarkProcessor::renderOsc(int type, double phase) {
-    double p = phase - std::floor(phase);
-    switch (type) {
-        case 0: return static_cast<float>(2.0 * p - 1.0);
-        case 1: return p < 0.5 ? 1.0f : -1.0f;
-        case 2: return static_cast<float>(1.0 - 4.0 * std::abs(p - 0.5));
-        default: return static_cast<float>(std::sin(p * kTwoPi));
-    }
-}
-
-void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
-    buffer.clear();
-
-    for (const auto metadata : midiMessages) {
-        auto msg = metadata.getMessage();
-        if (msg.isNoteOn()) noteOn(msg.getNoteNumber(), msg.getFloatVelocity());
-        else if (msg.isNoteOff()) noteOff(msg.getNoteNumber());
+namespace {
+class AlienTechLookAndFeel : public juce::LookAndFeel_V4 {
+public:
+    AlienTechLookAndFeel() {
+        setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xd00b1120));
+        setColour(juce::ComboBox::textColourId, juce::Colours::white);
+        setColour(juce::ComboBox::outlineColourId, jusetColour(juce::ComboBox::arrowColourId, juce::Colour(0xffff4db8));
+        setColour(juce::PopupMenu::backgroundColourId, juce::Colour(0xff090d1a));
+        setColour(juce::Popupjuce::Colours::white);BackgroundColourId, juce::Colour(0x6038bdf8));
+        setColour(juce::TextButton::buttonColourId, juce::Colour(0xd00f172a));
+        setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xd0ff2a85));
+        setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+        setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+        setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
+        setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
     }
 
-    const float masterVol = apvts.getRawParameterValue("volume")->load();
-    const float atk = apvts.getRawParameterValue("attack")->load();
-    const float sus = apvts.getRawParameterValue("sustain")->load();
-    const float rel = apvts.getRawParameterValue("release")->load();
-    const float vx = apvts.getRawParameterValue("vecX")->load();
-    const float vy = apvts.getRawParameterValue("vecY")->load();
-    const float hpFreq = apvts.getRawParameterValue("hp")->load();
-    const float lpFreq = apvts.getRawParameterValue("lp")->load();
-    const int lfoIdx = static_cast<int>(apvts.getRawParameterValue("lfoRate")->load());
-    const bool autoFlick = apvts.getRawParameterValue("autoFlick")->load() > 0.5f;
-    const bool scOn = apvts.getRawParameterValue("sidechain")->load() > 0.5f;
-    const float scDepth = apvts.getRawParameterValue("scDepth")->load();
-    const bool gateOn = apvts.getRawParameterValue("gateOn")->load() > 0.5f;
-    const int gateMode = static_cast<int>(apvts.getRawParameterValue("gateMode")->load());
-    const float delayMix = apvts.getRawParameterValue("delayMix")->load();
-    const int spinIdx = static_cast<int>(apvts.getRawParameterValue("spin")->load());
+    void drawRotarySlider(g, int x, int y, int width, int height, rotaryEndAngle,
+                          juce::Slider&) override {
+        auto bounds = juce::Rectangle<int>(x, y, width, height).toFloat().reduced(5.0f);
+        auto radius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f;
+        auto cx = bounds.getCentreX();
+        auto cy = bounds.getCentreY();
+        auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
 
-    const auto& presets = getDarkTrapPresets();
-    const auto& preset = presets[currentPresetIndex.load()];
+        juce::Path bgArc;
+        bgArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
+        g.setColour(juce::Colour(0x500f172a));
+        g.strokePath(bgArc, juce::PathStrokeType(2.5f));
 
-    hpFilterL.setCutoffFrequency(hpFreq);
-    hpFilterR.setCutoffFrequency(hpFreq);
-    lpFilterL.setCutoffFrequency(std::min(lpFreq, preset.cutoff));
-    lpFilterR.setCutoffFrequency(std::min(lpFreq, preset.cutoff));
-
-    static constexpr double kBeats[] = { 4.0, 2.0, 1.0, 0.5, 0.25, 0.125 };
-    double bpm = 140.0;
-    if (auto* ph = getPlayHead()) {
-        if (auto pos = ph->getPosition()) {
-            if (pos->getBpm().hasValue()) bpm = *pos->getBpm();
+        juce::Path valArc;
+        valArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, angle, true);
+        g.setColour(juce::Colour(0xffff6b00));
+        g.strokePath(valArc,float r = radius * 0.80f;
+        juce::Path oct;
+        for (int i = 0; i < 8; ++i) {
+            float a = angle + i * 0.785398f;
+            float px = cx + std::cos(a) * r;
+            float py = cy + std::sin(a) * r;
+            if (i == 0) oct.startNewSubPath(px, py);
+            else oct.lineTo(px, py);
         }
-    }
-    const double stepSamples = (60.0 / bpm) * kBeats[juce::jlimit(0, 5, lfoIdx)] * currentSampleRate;
-    const double spinHz = spinIdx == 1 ? 0.35 : (spinIdx == 2 ? 1.15 : (spinIdx == 3 ? 2.8 : 0.0));
+        oct.closeSubPath();
 
-    const float wA = (1.0f - vx) * (1.0f - vy);
-    const float wB = vx * (1.0f - vy);
-    const float wC = (1.0f - vx) * vy;
-    const float wD = vx * vy;
+        juce::ColourGradient grad(juce::Colour(0xffffbe73), cx - r * 0.4f, cy - r * 0.4f,
+                                  juce::Colour(0xffea580c), cx + r * 0.6f, cy + r * 0.6f, true);
+        g.setGradientFill(grad);
+        g.fillPath(oct);
 
-    auto* outL = buffer.getWritePointer(0);
-    auto* outR = buffer.getWritePointer(1);
-    const int numSamples = buffer.getNumSamples();
-    const int delayLen = static_cast<int>(delayBufL.size());
-    const int dSamplesL = static_cast<int>((60.0 / bpm) * 0.75 * currentSampleRate) % delayLen;
-    const int dSamplesR = static_cast<int>((60.0 / bpm) * 0.375 * currentSampleRate) % delayLen;
-
-    float rmsAcc = 0.0f;
-
-    for (int i = 0; i < numSamples; ++i) {
-        stepSampleCounter += 1.0;
-        if (stepSampleCounter >= stepSamples) {
-            stepSampleCounter -= stepSamples;
-            stepIndex++;
-            if (autoFlick) {
-                setCurrentProgram((currentPresetIndex.load() + 1) % static_cast<int>(presets.size()));
-            }
+        g.setColour(juce::Colour(0xb0ffffff));
+        g.strokePath(oct, juce::PathStrokeType(1.2f));
+        for (int i = 0; i < 8; ++i) {
+            float a = angle + i * 0.785398f;
+            g.drawLine(cx, cy, cx + std::cos(a) * r, cy + std::sin(a) * r, 0.8f);
         }
-        const float stepPhase = static_cast<float>(stepSampleCounter / stepSamples);
-
-        float sample = 0.0f;
-        for (auto& v : voices) {
-            if (!v.active) continue;
-
-            double env = 1.0;
-            if (!v.releasing) {
-                env = v.envTime < atk ? (v.envTime / atk) : juce::jmax(static_cast<double>(sus), 1.0 - (v.envTime - atk) * 0.5);
-                v.envTime += 1.0 / currentSampleRate;
-            } else {
-                env = v.releaseStartVal * std::max(0.0, 1.0 - (v.releaseTime / rel));
-                v.releaseTime += 1.0 / currentSampleRate;
-                if (v.releaseTime >= rel) { v.active = false; continue; }
-            }
-
-            double freq = 440.0 * std::pow(2.0, (v.midiNote - 69) / 12.0);
-            if (gateOn) {
-                if (gateMode == 3) freq *= std::pow(0.5, stepPhase);
-                else if (gateMode == 4) freq *= std::pow(2.0, stepPhase);
-                else if (gateMode == 7) {
-                    int base = v.midiNote % 12;
-                    freq = stepPhase < 0.5f ? 440.0 * std::pow(2.0, (base + 24 - 69) / 12.0)
-                                            : 440.0 * std::pow(2.0, (base + 60 - 69) / 12.0);
-                }
-            }
-            const double inc = freq / currentSampleRate;
-  v.phaseA += inc; v.phaseB += inc * 1.005; v.phaseC += inc * 0.995; v.phaseD += inc * 2.0;
-           float mix = wA * renderOsc(preset.waveform, v.phaseA)
-                      + wB * renderOsc(2, v.phaseB)
-                      + wC * renderOsc(1, v.phaseC) * 0.7f
-                      + wD * renderOsc(3, v.phaseD) * 0.8f;
-              sample += mix * static_cast<float>(env) * v.velocity * 0.25f;
-        }
-
-        float ampMod = 1.0f;
-        if (gateOn) {
-            if (gateMode == 5) ampMod = (std::fmod(stepPhase * 4.0f, 1.0f) < 0.55f) ? 1.0f : 0.02f;
-            else if (gateMode == 6) ampMod = (stepPhase < 0.25f || (stepPhase > 0.45f && stepPhase < 0.65f) || stepPhase > 0.8f) ? 1.0f : 0.02f;
-            else if (gateMode == 1) ampMod = (stepPhase < 0.35f || (stepPhase > 0.5f && stepPhase < 0.85f)) ? 1.0f : 0.02f;
-            else ampMod = stepPhase < 0.55f ? 1.0f : 0.02f;
-        } else if (scOn) {
-            float duck = 1.0f - scDepth;
-            ampMod = duck + (1.0f - duck) * std::min(1.0f, stepPhase * 1.4f);
-        }
-
-        float filteredL = lpFilterL.processSample(0, hpFilterL.processSample(0, sample * ampMod));
-        float filteredR = lpFilterR.processSample(0, hpFilterR.processSample(0, sample * ampMod));
-
-        float pan = 0.0f;
-        if (spinHz > 0.0) {
-            pan = static_cast<float>(std::sin(spinPhase * kTwoPi)) * 0.85f;
-            spinPhase += spinHz / currentSampleRate;
-        }
-        float dryL = filteredL * (1.0f - std::max(0.0f, pan));
-        float dryR = filteredR * (1.0f + std::min(0.0f, pan));
-
-        int rPosL = (delayWritePos - dSamplesL + delayLen) % delayLen;
-        int rPosR = (delayWritePos - dSamplesR + delayLen) % delayLen;
-        float dL = delayBufL[rPosL];
-        float dR = delayBufR[rPosR];
-        delayBufL[delayWritePos] = dryL + dR * 0.38f;
-        delayBufR[delayWritePos] = dryR + dL * 0.38f;
-        delayWritePos = (delayWritePos + 1) % delayLen;
-
-        outL[i] = (dryL + dL * delayMix) * masterVol;
-        outR[i] = (dryR + dR * delayMix) * masterVol;
-        rmsAcc += outL[i] * outL[i] + outR[i] * outR[i];
+        g.setColour(juce::Colours::white);
+        g.drawLine(cx, cy, cx + std::sin(angle) * r, cy - std::cos(angle) * r, 2.2f);
     }
 
-    currentRmsLevel.store(std::sqrt(rmsAcc / (numSamples * 2.0f)));
+    void drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool, bool) override {
+        auto r = b.getLocalBounds().toFloat().reduced(1.5f);
+        bool on = b.getToggleState();
+        g.setColour(on ? juce::Colour(0xd0ff2a85) : juce::Colour(0xd00b1120));
+        g.fillRoundedRectangle(r, 5.0f);
+        g.setColour(on ? juce::Colour(0xffff80bf) : juce::Colour(0xff38bdf8));
+        g.drawRoundedRectangle(r, 5.0f, 1.5f);
+        g.setColour(g.setFont(juce::Font(11.0f, jug.drawText(b.getButtonText(), r, juce::}
+};
+AlienTechLookAndFeel alienLnf;
 }
 
-void PresetFlowDarkProcessor::getStateInformation(juce::MemoryBlock& destData) {
-    auto state = apvts.copyState();
-    std::unique_ptr<juce::XmlElement> xml(state.createXml());
-    copyXmlToBinary(*xml, destData);
+static void drawLed(juce::Graphics& g, float cx, float cy, float targetX, float targetY, juc) { 140.0f;
+    float spread = 0.28f;
+    juce::Path beam;
+    beam.startNewSubPath(cx, cy);
+    beam.lineTo(cx + std::cos(ang - spread) * len, cy + std::sin(ang - spread) * len);
+    beam.lineTo(cx + std::cos(ang + spread) * len, cy + std::sin(ang + spread) * len);
+    beam.closeSubPath();
+    juce::ColourGradient beamGrad(c.withAlpha(0.35f), cx, cy, c.withAlpha(0.0f),
+                                  cx + std::cos(ang) * len, cy + std::sin(ang) * len, false);
+    g.setGradientFill(beamGrad);
+    g.fillPath(beam);
+
+    g.setColour(c.withAlpha(0.70f));
+    g.fillEllipse(cx - 8.0f, cy - 8.0f, 16.0f, 16.0f);
+    g.setColour(juce::Colours::white);
+    g.fillEllipse(cx - 3.5f, cy - 3.5f, 7.0f, 7.0f);
 }
 
-void PresetFlowDarkProcessor::setStateInformation(const void* data, int sizeInBytes) {
-    std::unique_ptr<juce::XmlElement> xmlState(getXmlFromBinary(data, sizeInBytes));
-    if (xmlState && xmlState->hasTagName(apvts.state.getType()))
-        apvts.replaceState(juce::ValueTree::fromXml(*xmlState));
+static void drawSubwoofer(juce::Graphics& g, float cx, float cy, float r) {
+    g.setColour(juce::Colour(0xff1e293b));
+    g.fillEllipse(cx - r, cy - r, r * 2.0f, r * 2.0f);
+    g.setColour(juce::Colour(0xff64748b));
+    g.drawEllipse(cx - r, cy - r, r * 2.0f, r * 2.0f, 2.0f);
+
+    for (int i = 0; i < 8; ++i) {
+        float a = i * 0.785398f;
+        float sx = cx + std::cos(a) * (r * 0.90f);
+        float sy = cy + std::sin(a) * (r * 0.90f);
+        g.setColour(juce::Colour(0xff020617));
+        g.fillEllipse(sx - 2.5f, sy - 2.5f, 5.0f, 5.0f);
+    }
+
+    float rSur = r * 0.80f;
+    g.setColour(juce::Colour(0xff090d16));
+    g.fillEllipse(cx - rSur, cy - rSur, rSur * 2.0f, rSur * 2.0f);
+
+    float rCone = r * 0.66f;
+    juce::ColourGradient coneGrad(juce::Colour(0xff334155), cx - rCone * 0.3f, cy - rCone * 0.3f,
+                                  juce::Colour(0xff020617), cx + rCone * 0.6f, cy + rCone * 0.6f, true);
+    g.setGradientFill(coneGrad);
+    g.fillEllipse(cx - rCone, cy - rCone, rCone * 2.0f, rCone * 2.0f);
+
+    g.saveState();
+    juce::Path clip;
+    clip.addEllipse(cx - rCone, cy - rCone, rCone * 2.0f, rCone * 2.0f);
+    g.reduceClipRegion(clip);
+    g.setColour(juce::Colour(0x28ffffff));
+    for (float d = -rCone; d < rCone; d += 5.0f) {
+        g.drawLine(cx + d, cy - rCone, cx + d, cy + rCone, 0.7f);
+        g.drawLine(cx - rCone, cy + d, cx + rCone, cy + d, 0.7f);
+    }
+    g.restoreState();
 }
 
-juce::AudioProcessorEditor* PresetFlowDarkProcessor::createEditor() {
-    return new PresetFlowDarkEditor(*this);
+VectorJoystick::VectorJoystick(juce::AudioProcessorValueTreeState& apvts) : state(apvts) {}
+
+void VectorJoystick::paint(juce::Graphics& g) {
+    auto b = getLocalBounds().toFloat();
+    g.setColour(juce::Colour(0xb8050814));
+    g.fillRoundedRectangle(b, 8.0f);
+    g.setColour(juce::Colour(0x9038bdf8));
+    g.drawRoundedRectangle(b, 8.0f, 1.5f);
+
+    g.setColour(juce::Colour(0x40ffffff));
+    g.drawVerticalLine(getWidth() / 2, 0.0f, static_cast<float>(getHeight()));
+    g.drawHorizontalLine(getHeight() / 2, 0.0f, static_cast<float>(getHeight()));
+
+    g.setColour(juce::Colours::white);
+    g.setFont(10.0f);
+    g.drawText("A: SAW", 6, 4, 52, 14, juce::Justification::left);
+    g.drawText("B: TRI", getWidth() - 58, 4, 52, 14, juce::Justification::right);
+    g.drawText("C: SQR", 6, getHeight() - 18, 52, 14, juce::Justification::left);
+    g.drawText("D: OCT", getWidth() - 58, getHeight() - 18, 52, 14, juce::Justification::right);
+
+    float vx = state.getRawParameterValue("vecX")->load();
+    float vy = state.getRawParameterValue("vecY")->load();
+    float bx = getWidth() * 0.5f;
+    float by = getHeight() * 0.55f;
+    float cx = vx * getWidth();
+    float cy = vy * getHeight();
+
+    for (int i = 3; i >= 1; --i) {
+        float rw = 12.0f + i * 7.0f;
+        float rh = 8.0f + i * 5.0f;
+        g.setColour(juce::Colour(i % 2 == 0 ? 0xff1e293b : 0xff090d16));
+        g.fillEllipse(bx - rw, by - rh, rw * 2.0f, rh * 2.0f);
+        g.setColour(juce::Colour(0xff475569));
+        g.drawEllipse(bx - rw, by - rh, rw * 2.0f, rh * 2.0f, 1.0f);
+    }
+
+    g.setColour(juce::Colour(0xff94a3b8));
+    g.drawLine(bx, by, cx, cy, 6.0f);
+
+    g.setColour(juce::Colour(0xff0f172a));
+    g.fillRoundedRectangle(cx - 11.0f, cy - 14.0f, 22.0f, 28.0f, 6.0f);
+    g.setColour(juce::Colour(0xffff1e56));
+    g.fillRoundedRectangle(cx - 12.0f, cy - 16.0f, 24.0f, 10.0f, 4.0f);
+    g.setColour(juce::Colours::white);
+    g.drawRoundedRectangle(cx - 11.0f, cy - 14.0f, 22.0f, 28.0f, 6.0f, 1.2f);
 }
 
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
-    return new PresetFlowDarkProcessor();
+void VectorJoystick::mouseDown(const juce::MouseEvent& e) { updateFromMouse(e); }
+void VectorJoystick::mouseDrag(const juce::MouseEvent& e) { updateFromMouse(e); }
+
+void VectorJoystick::updateFromMouse(const jue) { 1.0f, e.position.x / static_cast<float>(getWidth()));
+    float ny = juce::jlimit(0.0f, 1.0f, e.position.y / static_cast<float>(getHeight()));
+    if (auto* p = state.getParameter("vecX")) p->setValueNotifyingHost(nx);
+    if (auto* p = state.getParameter("vecY")) p->setValueNotifyingHost(ny);
+    repaint();
+}
+
+PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
+    : AudioProcessorEditor(&p), processor(p), vectorPad(p.apvts) {
+    setLookAndFeel(&alienLnf);
+    setSize(860, 420);
+    addAndMakeVisible(vectorPad);
+
+    auto setupSlider = [this](juce::Slider& s) {
+        s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+        s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 52, 16);
+        addAndMakeVisible(s);
+    };
+    setupSlider(volSlider); setupSlider(atkSlider); setupSlider(susSlider);
+    setupSlider(relSlider); setupSlider(hpSlider); setupSlider(lpSlider); setupSlider(delaySlider);
+
+    addAndMakeVisible(prevBtn); addAndMakeVisible(nextBtn);
+    prevBtn.onClick = [this] {
+        int total = processor.getNumPrograms();
+        processor.setCurrentProgram((processor.getCurrentProgram() - 1 + total) % total);
+    };
+    nextBtn.onClick = [this] {
+        processor.setCurrentProgram((processor.getCurrentProgram() + 1) % processor.getNumPrograms());
+    };
+
+    lfoBox.addItemList({"1/1", "1/2", "1/4", "1/8", "1/16", "1/32"}, 1);
+    gateBox.addItemList({"BOUNCY", "RHYTHMIC", "ARP", "PITCH DN", "PITCH UP", "STUTTER", "GLITCH HOP", "OCT JUMP"}, 1);
+    spinBox.addItemList({"OFF", "SLOW", "MED", "FAST"}, 1);
+    chordModeBox.addItemList({"PRESET", "MIN", "MAJ"}, 1);
+    chordRootBox.addItemList({"A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#"}, 1);
+
+    addAndMakeVisible(lfoBox); addAndMakeVisible(gateBox); addAndMakeVisible(spinBox);
+    addAndMakeVisible(chordModeBox); addAndMakeVisible(chordRootBox);
+
+    flickBtn.setButtonText("AUTO FLICK");
+    scBtn.setButtonText("SIDE CHAINZ");
+    gateBtn.setButtonText("GATED FX");
+    texBtn.setButtonText("TEXTURE");
+    addAndMakeVisible(flickBtn); addAndMakeVisible(scBtn); addAndMakeVisible(gateBtn); addAndMakeVisible(texBtn);
+
+    volAtt = std::make_unique<SliderAtt>(p.apvts, "volume", volSlider);
+    atkAtt = std::make_unique<SliderAtt>(p.apvts, "attack", atkSlider);
+    susAtt = std::make_unique<SliderAtt>(p.apvts, "sustain", susSlider);
+    relAtt = std::make_unique<SliderAtt>(p.apvts, "release", relSlider);
+    hpAtt  = std::make_unique<SliderAtt>(p.apvts, "hp", hpSlider);
+    lpAtt  = std::make_unique<SliderAtt>(p.apvts, "lp", lpSlider);
+    delayAtt = std::make_unique<SliderAtt>(p.apvts, "delayMix", delaySlider);
+
+    lfoAtt = std::make_unique<ComboAtt>(p.apvts, "lfoRate", lfoBox);
+    gateAtt = std::make_unique<ComboAtt>(p.apvts, "gateMode", gateBox);
+    spinAtt = std::make_unique<ComboAtt>(p.apvts, "spin", spinBox);
+    chordModeAtt = std::make_unique<ComboAtt>(p.apvts, "chordMode", chordModeBox);
+    chordRootAtt = std::make_unique<ComboAtt>(p.apvts, "chordRoot", chordRootBox);
+
+    flickAtt = std::make_unique<BtnAtt>(p.apvts, "autoFlick", flickBtn);
+    scAtt = std::make_unique<BtnAtt>(p.apvts, "sidechain", scBtn);
+    gateBtnAtt = std::make_unique<BtnAtt>(p.apvts, "gateOn", gateBtn);
+    texAtt = std::make_unique<BtnAtt>(p.apvts, "texturize", texBtn);
+
+    startTimerHz(30);
+}
+
+void PresetFlowDarkEditor::timerCallback() { repaint(); }
+
+void PresetFlowDarkEditor::paint(juce::Graphics& g) {
+    juce::ColourGradient iri(juce::Colour(0xffe2e8f0), 0.0f, 0.0f,
+                             juce::Colour(0xffa855f7), static_cast<float>(getWidth()), static_cast<float>(getHeight()), false);
+    iri.addColour(0.45, juce::Colour(0xff38bdf8));
+    g.setGradientFill(iri);
+    g.fillAll();
+
+    g.setColour(juce::Colour(0x60ffffff));
+    for (int i = 0; i < 12; ++i) {
+        float y = 30.0f + i * 32.0f;
+        g.drawLine(0.0f, y, 42.0f, y, 1.4f);
+        g.drawLine(static_cast<float>(getWidth() - 42), y, static_cast<float>(getWidth()), y, 1.4f);
+    }
+
+    g.setColour(juce::Colour(0x88f1f5f9));
+    g.fillRoundedRectangle(14.0f, 14.0f, getWidth() - 28.0f, getHeight() - 28.0f, 12.0f);
+    g.setColour(juce::Colour(0xc0ffffff));
+    g.drawRoundedRectangle(14.0f, 14.0f, getWidth() - 28.0f, getHeight() - 28.0f, 12.0f, 1.8f);
+
+    drawLed(g, 24.0f, 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
+    drawLed(g, getWidth() - 24.0f, 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
+    drawLed(g, 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
+    drawLed(g, getWidth() - 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
+
+    g.setColour(g.setFont(juce::Font(18.0f, juce::Font::bold));
+    g.drawText("PRESET-FLOW BY DR.KRYOVAK", 46, 18, 360, 26, juce::Justification::left);
+
+    g.setColour(juce::Colour(0xd0050814));
+    g.fillRoundedRectangle(474.0f, 18.0f, 290.0f, 26.0f, 5.0f);
+    g.setColour(juce::Colour(0xffa855f7));
+    g.drawRoundedRectangle(474.0f, 18.0f, 290.0f, 26.0f, 5.0f, 1.2f);
+    g.setColour(juce::Colours::white);
+    g.setFont(14.0f);
+    g.drawText(processor.getProgramName(processor.getCurrentProgram()), 478, 19, 282, 24, juce::Justification::centred);
+
+    float rms = processor.currentRmsLevel.load();
+    float scale = 1.0f + juce::jmin(0.20f, rms * 0.50f);
+    drawSubwoofer(g, 84.0f, 154.0f, 48.0f * scale);
+
+    g.setColour(juce::Colour(0xff0f172a));
+    g.setFont(juce::Font(10.5f, juce::Font::bold));
+    const char* topLabels[] = { "MASTER", "ATTACK", "SUSTAIN", "RELEASE" };
+    for (int i = 0; i < 4; ++i)
+        g.drawText(topLabels[i], 160 + i * 85, 154, 75, 14, juce::const char* botLabels[] = { "HIGHPASS", "LOWPASS", "DELAY" };
+    for (int i = 0; i < 3; ++i)
+        g.drawText(botLabels[i], 160 + i * 85, 249, 75, 14, juce::Justification::centred);
+}
+
+void PresetFlowDarkEditor::resized() {
+    prevBtn.setBounds(430, 18, 36, 26);
+    nextBtn.setBounds(772, 18, 36, 26);
+    vectorPad.setBounds(650, 72, 180, 170);
+
+    volSlider.setBounds(160, 70, 75, 84);
+    atkSlider.setBounds(245, 70, 75, 84);
+    susSlider.setBounds(330, 70, 75, 84);
+    relSlider.setBounds(415, 70, 75, 84);
+    hpSlider.setBounds(160, 165, 75, 84);
+    lpSlider.setBounds(245, 165, 75, 84);
+    delaySlider.setBounds(330, 165, 75, 84);
+
+    flickBtn.setBounds(28, 282, 110, 28);
+    scBtn.setBounds(148, 282, 110, 28);
+    gateBtn.setBounds(268, 282, 95, 28);
+    texBtn.setBounds(373, 282, 105, 28);
+
+    lfoBox.setBounds(28, 326, 100, 28);
+    gateBox.setBounds(138, 326, 130, 28);
+    spinBox.setBounds(278, 326, 100, 28);
+    chordModeBox.setBounds(388, 326, 100, 28);
+    chordRootBox.setBounds(498, 326, 80, 28);
 }
