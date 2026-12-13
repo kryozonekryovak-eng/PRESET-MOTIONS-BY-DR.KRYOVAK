@@ -22,15 +22,11 @@ juce_add_plugin(PresetFlowDark
 )
 
 target_sources(PresetFlowDark PRIVATE
-target_sources(PresetFlowDark PRIVATE
     PRESET-MOTIONS-BY-DR.KRYOVAK/Source/PluginProcessor.cpp
     PRESET-MOTIONS-BY-DR.KRYOVAK/Source/PluginEditor.cpp
 )
 
 juce_generate_juce_header(PresetFlowDark)
-    PRESET-MOTIONS-BY-DR.KRYOVAK/Source/PluginProcessor.cpp
-    PRESET-MOTIONS-BY-DR.KRYOVAK/Source/PluginEditor.cpp
-)
 
 target_compile_definitions(PresetFlowDark PUBLIC
     JUCE_WEB_BROWSER=0
