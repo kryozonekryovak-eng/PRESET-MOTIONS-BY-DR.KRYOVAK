@@ -108,7 +108,7 @@ float PresetFlowDarkProcessor::renderOsc(int type, double phase) {
     }
 }
 
-void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer,midiMessages) {
+void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
     buffer.clear();
 
     for (const auto metadata : midiMessages) {
@@ -201,12 +201,13 @@ void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer,midi
                                             : 440.0 * std::pow(2.0, (base + 60 - 69) / 12.0);
                 }
             }
-
             const double inc = freq / currentSampleRate;
+  v.phaseA += inc; v.phaseB += inc * 1.005; v.phaseC += inc * 0.995; v.phaseD += inc * 2.0;
            float mix = wA * renderOsc(preset.waveform, v.phaseA)
                       + wB * renderOsc(2, v.phaseB)
                       + wC * renderOsc(1, v.phaseC) * 0.7f
                       + wD * renderOsc(3, v.phaseD) * 0.8f;
+              sample += mix * static_cast<float>(env) * v.velocity * 0.25f;
         }
 
         float ampMod = 1.0f;
