@@ -42,7 +42,8 @@ void PresetFlowDarkProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
 
     lpFilterL.prepare(spec);
     lpFilterR.prepare(spec);
-    lpFilterL.setType(lpFilterR.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
+    lpFilterL.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
+    lpFilterR.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
 
     int maxDelay = static_cast<int>(sampleRate * 2.0);
     delayBufL.assign(maxDelay, 0.0f);
@@ -58,7 +59,8 @@ bool PresetFlowDarkProcessor::isBusesLayoutSupported(const BusesLayout& layouts)
 
 void PresetFlowDarkProcessor::setCurrentProgram(int index) {
     const auto& list = getDarkTrapPresets();
-    currentPresetIndex.store(static_cast<int>(list.size()) - 1, index));}
+    currentPresetIndex.store(juce::jlimit(0, static_cast<int>(list.size()) - 1, index));
+}
 
 const juce::String PresetFlowDarkProcessor::getProgramName(int index) {
     const auto& list = getDarkTrapPresets();
@@ -96,7 +98,8 @@ void PresetFlowDarkProcessor::noteOff(int note) {
     }
 }
 
-float Presettype, double phase) {(phase);
+float PresetFlowDarkProcessor::renderOsc(int type, double phase) {
+    double p = phase - std::floor(phase);
     switch (type) {
         case 0: return static_cast<float>(2.0 * p - 1.0);
         case 1: return p < 0.5 ? 1.0f : -1.0f;
@@ -105,8 +108,7 @@ float Presettype, double phase) {(phase);
     }
 }
 
-void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
-    juce::ScopedNoDenormals noDenormals;
+void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer,midiMessages) {
     buffer.clear();
 
     for (const auto metadata : midiMessages) {
@@ -191,7 +193,10 @@ void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
             double freq = 440.0 * std::pow(2.0, (v.midiNote - 69) / 12.0);
             if (gateOn) {
-                if (gateMode == 3) freq *=stepPhase);stepPhase);                    int base = v.midiNote % 12;
+                if (gateMode == 3) freq *= std::pow(0.5, stepPhase);
+                else if (gateMode == 4) freq *= std::pow(2.0, stepPhase);
+                else if (gateMode == 7) {
+                    int base = v.midiNote % 12;
                     freq = stepPhase < 0.5f ? 440.0 * std::pow(2.0, (base + 24 - 69) / 12.0)
                                             : 440.0 * std::pow(2.0, (base + 60 - 69) / 12.0);
                 }
