@@ -9,13 +9,13 @@ public:
         setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff38bdf8));
         setColour(juce::ComboBox::arrowColourId, juce::Colour(0xffff4db8));
         setColour(juce::PopupMenu::backgroundColourId, juce::Colour(0xff090d1a));
-        setColour(juce::PopupMenu::highlightedBackgroundColourId, juce::Colour(0x6038bdf8))
+        setColour(juce::PopupMenu::textColourId, juce::Colours::white);
+        setColour(juce::PopupMenu::highlightedBackgroundColourId, juce::Colour(0x6038bdf8));
         setColour(juce::TextButton::buttonColourId, juce::Colour(0xd00f172a));
         setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffff2a85));
         setColour(juce::TextButton::textColourOffId, juce::Colours::white);
         setColour(juce::TextButton::textColourOnId, juce::Colours::white);
-        setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xff0f172a));
-        setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+        setColour(juce::Slider::textBoxTextColourId,setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
     }
 
     void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
@@ -27,13 +27,16 @@ public:
         auto cy = bounds.getCentreY();
         auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
 
-        // Outer value arc
-        auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
+        juce::Path bgArc;
+        bgArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
+        g.setColour(juce::Colour(0x500f172a));
+        g.strokePath(bgArc, juce::PathStrokeType(2.5f));
+
+        juce::Path valArc;
         valArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, angle, true);
         g.setColour(juce::Colour(0xffff6b00));
         g.strokePath(valArc, juce::PathStrokeType(3.0f));
 
-        // Faceted orange diamond knob
         float r = radius * 0.80f;
         juce::Path oct;
         for (int i = 0; i < 8; ++i) {
@@ -50,14 +53,12 @@ public:
         g.setGradientFill(grad);
         g.fillPath(oct);
 
-        g.setColour(juce::Colour(0xb0ffffff));
-        g.strokePath(oct, juce::PathStrokeType(1.2f));
+        g.setColour(g.strokePath(oct, juce::PathStrokeType(1.2f));
         for (int i = 0; i < 8; ++i) {
             float a = angle + i * 0.785398f;
             g.drawLine(cx, cy, cx + std::cos(a) * r, cy + std::sin(a) * r, 0.8f);
         }
-        g.setColour(juce::Colours::white);
-        g.drawLine(cx, cy, cx + std::sin(angle) * r, cy - std::cos(angle) * r, 2.2f);
+        g.setColour(juce::g.drawLine(cx, cy, cx + std::sin(angle) * r, cy - std::cos(angle) * r, 2.2f);
     }
 
     void drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool, bool) override {
@@ -69,7 +70,8 @@ public:
         g.drawRoundedRectangle(r, 5.0f, 1.5f);
         g.setColour(juce::Colours::white);
         g.setFont(juce::Font(11.0f, juce::Font::bold));
-        g.drawText(b.getButtonText(), r,}
+        g.drawText(b.getButtonText(), r, juce::Justification::centred);
+    }
 };
 AlienTechLookAndFeel alienLnf;
 }
@@ -251,14 +253,12 @@ PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
 void PresetFlowDarkEditor::timerCallback() { repaint(); }
 
 void PresetFlowDarkEditor::paint(juce::Graphics& g) {
-    // Bright iridescent pearl-white -> electric blue -> purple alien-tech chassis
     juce::ColourGradient iri(juce::Colour(0xfff8fafc), 0.0f, 0.0f,
                              juce::Colour(0xffa855f7), static_cast<float>(getWidth()), static_cast<float>(getHeight()), false);
     iri.addColour(0.45, juce::Colour(0xff38bdf8));
     g.setGradientFill(iri);
     g.fillAll();
 
-    // Alien circuit-board glyph traces
     g.setColour(juce::Colour(0x60ffffff));
     for (int i = 0; i < 12; ++i) {
         float y = 30.0f + i * 32.0f;
@@ -266,18 +266,15 @@ void PresetFlowDarkEditor::paint(juce::Graphics& g) {
         g.drawLine(static_cast<float>(getWidth() - 42), y, static_cast<float>(getWidth()), y, 1.4f);
     }
 
-    // Luminous frosted glass inner panel
     g.setColour(juce::Colour(0x88f1f5f9));
     g.fillRoundedRectangle(14.0f, 14.0f, getWidth() - 28.0f, getHeight() - 28.0f, 12.0f);
     g.setColour(juce::Colour(0xc0ffffff));
     g.drawRoundedRectangle(14.0f, 14.0f, getWidth() - 28.0f, getHeight() - 28.0f, 12.0f, 1.8f);
 
-    // Bright Blue & Red LEDs in each corner pointing inward
     drawLed(g, 24.0f, 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
-    drawLed(g, getWidth() - 24.0f, 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
-    drawLed(g, 24.0f, getHeight() - 24.0f, 140.0f, 200.0f,drawLed(g, getWidth() - 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
+    drawLed(g, getWidth() - 24.0f, 24.0f, 140.0f, 200.0f,drawLed(g, 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
+    drawLed(g, getWidth() - 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
 
-    // Title & Preset display
     g.setColour(juce::Colour(0xff0f172a));
     g.setFont(juce::Font(18.0f, juce::Font::bold));
     g.drawText("PRESET-FLOW BY DR.KRYOVAK", 46, 18, 360, 26, juce::Justification::left);
@@ -290,14 +287,12 @@ void PresetFlowDarkEditor::paint(juce::Graphics& g) {
     g.setFont(14.0f);
     g.drawText(processor.getProgramName(processor.getCurrentProgram()), 478, 19, 282, 24, juce::Justification::centred);
 
-    // Carbon-fiber subwoofer reacting to RMS
     float rms = processor.currentRmsLevel.load();
-    float scale = 1.0f + jurms * 0.50f);woofer(g, 84.0f, 154.0f, 48.0f * scale);
+    float scale = 1.0f + juce::jmin(0.20f, rms * 0.50f);
+    drawSubwoofer(g, 84.0f, 154.0f, 48.0f * scale);
 
-    // Knob labels
     g.setColour(juce::Colour(0xff0f172a));
-    g.setFont(juce::Font(10.5f, juce::Font::bold));
-    const char* topLabels[] = { "MASTER", "ATTACK", "SUSTAIN", "RELEASE" };
+    g.setFont(juce::Font(10.5f,const char* topLabels[] = { "MASTER", "ATTACK", "SUSTAIN", "RELEASE" };
     for (int i = 0; i < 4; ++i)
         g.drawText(topLabels[i], 160 + i * 85, 154, 75, 14, juce::Justification::centred);
     const char* botLabels[] = { "HIGHPASS", "LOWPASS", "DELAY" };
