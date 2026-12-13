@@ -1,44 +1,66 @@
 #pragma once
 #include <JuceHeader.h>
-#include "PluginProcessor.h"
+#include "DarkTrapPresets.h"
 
-class VectorJoystick : public juce::Component {
+class PresetFlowDarkProcessor : public juce::AudioProcessor {
 public:
-    VectorJoystick(juce::AudioProcessorValueTreeState& apvts);
-    void paint(juce::Graphics& g) override;
-    void mouseDown(const juce::MouseEvent& e) override;
-    void mouseDrag(const juce::MouseEvent& e) override;
+    PresetFlowDarkProcessor();
+    ~PresetFlowDarkProcessor() override = default;
+
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+    bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
+    void processBlock(juce::AudioBuffer<float>&, juoverride;Editor() const override { return true; }
+
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 2.0; }
+
+    int getNumPrograms() override { return static_cast<int>(getDarkTrapPresets().size()); }
+    int getCurrentProgram() override { return currentPresetIndex.load(); }
+    void setCurrentProgram(int index) override;
+    const juce::String getProgramName(int index) override;
+    void changeProgramName(int, const juce::String&) override {}
+
+    void getStateInformation(juce::MemoryBlock& destData) override;
+    void setStateInformation(const void* data, int sizeInBytes) override;
+
+    juce::AudioProcessorValueTreeState apvts;
+    std::atomic<int> currentPresetIndex { 0 };
+    std::atomic<float> currentRmsLevel { 0.0f };
 
 private:
-    juce::AudioProcessorValueTreeState& state;
-    void updateFromMouse(const juce::MouseEvent& e);
-};
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-class PresetFlowDarkEditor : public juce::AudioProcessorEditor, private juce::Timer {
-public:
-    explicit PresetFlowDarkEditor(PresetFlowDarkProcessor&);
-    ~PresetFlowDarkEditor() override = default;
+    struct Voice {
+        bool active = false;
+        int midiNote = 0;
+        float velocity = 0.0f;
+        double phaseA = 0.0, phaseB = 0.0, phaseC = 0.0, phaseD = 0.0, phaseSub = 0.0, phaseFm = 0.0;
+        double envTime = 0.0;
+        bool releasing = false;
+        double releaseStartVal = 0.0;
+        double releaseTime = 0.0;
+    };
 
-    void paint(juce::Graphics&) override;
-    void resized() override;
+    static constexpr int kNumVoices = 8;
+    std::array<Voice, kNumVoices> voices;
 
-private:
-    void timerCallback() override;
+    juce::dsp::StateVariableTPTFilter<float> hpFilterL, hpFilterR;
+    juce::dsp::StateVariableTPTFilter<float> lpFilterL, lpFilterR;
 
-    PresetFlowDarkProcessor& processor;
-    VectorJoystick vectorPad;
-    juce::Slider volSlider, atkSlider, susSlider, relSlider, hpSlider, lpSlider, delaySlider;
-    juce::TextButton prevBtn { "<" }, nextBtn { ">" };
-    juce::ComboBox lfoBox, gateBox, spinBox, chordModeBox, chordRootBox;
-    juce::ToggleButton flickBtn { "AUTO-FLICK" }, scBtn { "SIDECHAIN" }, gateBtn { "GATE" }, texBtn { "TEXTURIZE" };
+    std::vector<float> delayBufL, delayBufR;
+    int delayWritePos = 0;
+    double spinPhase = 0.0;
+    double stepSampleCounter = 0.0;
+    int stepIndex = 0;
+    double currentSampleRate = 44100.0;
 
-    using SliderAtt = juce::AudioProcessorValueTreeState::SliderAttachment;
-    using ComboAtt = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
-    using BtnAtt = juce::AudioProcessorValueTreeState::ButtonAttachment;
+    void noteOn(int note, float vel);
+    void noteOff(int note);
+    float renderOsc(int type, double phase);
 
-    std::unique_ptr<SliderAtt> volAtt, atkAtt, susAtt, relAtt, hpAtt, lpAtt, delayAtt;
-    std::unique_ptr<ComboAtt> lfoAtt, gateAtt, spinAtt, chordModeAtt, chordRootAtt;
-    std::unique_ptr<BtnAtt> flickAtt, scAtt, gateBtnAtt, texAtt;
-
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PresetFlowDarkEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PresetFlowDarkProcessor)
 };
