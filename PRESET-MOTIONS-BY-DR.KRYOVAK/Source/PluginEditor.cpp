@@ -9,7 +9,7 @@ public:
         setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff38bdf8));
         setColour(juce::ComboBox::arrowColourId, juce::Colour(0xffff4db8));
         setColour(juce::PopupMenu::backgroundColourId, juce::Colour(0xff090d1a));
-        setColour(juce::juce::Colours::white);highlightedBackgroundColourId, juce::Colour(0x6038bdf8));
+        setColour(juce::PopupMenu::highlightedBackgroundColourId, juce::Colour(0x6038bdf8))
         setColour(juce::TextButton::buttonColourId, juce::Colour(0xd00f172a));
         setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffff2a85));
         setColour(juce::TextButton::textColourOffId, juce::Colours::white);
@@ -28,7 +28,7 @@ public:
         auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
 
         // Outer value arc
-bgArc;, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
+        auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle)
         g.setColour(g.strokePath(bgArc,juce::Path valArc;
         valArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, angle, true);
         g.setColour(juce::Colour(0xffff6b00));
