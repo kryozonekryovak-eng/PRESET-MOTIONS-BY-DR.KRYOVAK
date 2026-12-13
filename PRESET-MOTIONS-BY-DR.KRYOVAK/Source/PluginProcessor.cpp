@@ -42,8 +42,7 @@ void PresetFlowDarkProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
 
     lpFilterL.prepare(spec);
     lpFilterR.prepare(spec);
-    lpFilterL.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
-    lpFilterR.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
+    lpFilterL.setType(lpFilterR.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
 
     int maxDelay = static_cast<int>(sampleRate * 2.0);
     delayBufL.assign(maxDelay, 0.0f);
@@ -59,10 +58,10 @@ bool PresetFlowDarkProcessor::isBusesLayoutSupported(const BusesLayout& layouts)
 
 void PresetFlowDarkProcessor::setCurrentProgram(int index) {
     const auto& list = getDarkTrapPresets();
-    currentPresetIndex.store(juce::jlimit(0, static_cast<int>(list.size()) - 1, index));
-}
+    currentPresetIndex.store(static_cast<int>(list.size()) - 1, index));}
 
-const juPresetFlowDarkProcessor::getProgramName(int index) {DarkTrapPresets();
+const juce::String PresetFlowDarkProcessor::getProgramName(int index) {
+    const auto& list = getDarkTrapPresets();
     if (index >= 0 && index < static_cast<int>(list.size()))
         return list[index].id + " - " + list[index].name;
     return {};
@@ -97,8 +96,7 @@ void PresetFlowDarkProcessor::noteOff(int note) {
     }
 }
 
-float PresetFlowDarkProcessor::renderOsc(int type, double phase) {
-    double p = phase - std::floor(phase);
+float Presettype, double phase) {(phase);
     switch (type) {
         case 0: return static_cast<float>(2.0 * p - 1.0);
         case 1: return p < 0.5 ? 1.0f : -1.0f;
@@ -186,16 +184,14 @@ void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
                 env = v.envTime < atk ? (v.envTime / atk) : juce::jmax(static_cast<double>(sus), 1.0 - (v.envTime - atk) * 0.5);
                 v.envTime += 1.0 / currentSampleRate;
             } else {
-                env = v.releaseStartVal *1.0 - (v.releaseTime / rel));.releaseTime += 1.0 / currentSampleRate;
+                env = v.releaseStartVal * std::max(0.0, 1.0 - (v.releaseTime / rel));
+                v.releaseTime += 1.0 / currentSampleRate;
                 if (v.releaseTime >= rel) { v.active = false; continue; }
             }
 
             double freq = 440.0 * std::pow(2.0, (v.midiNote - 69) / 12.0);
             if (gateOn) {
-                if (gateMode == 3) freq *= std::pow(0.5, stepPhase);
-                else if (gateMode == 4) freq *= std::pow(2.0, stepPhase);
-                else if (gateMode == 7) {
-                    int base = v.midiNote % 12;
+                if (gateMode == 3) freq *=stepPhase);stepPhase);                    int base = v.midiNote % 12;
                     freq = stepPhase < 0.5f ? 440.0 * std::pow(2.0, (base + 24 - 69) / 12.0)
                                             : 440.0 * std::pow(2.0, (base + 60 - 69) / 12.0);
                 }
@@ -231,7 +227,8 @@ void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
             pan = static_cast<float>(std::sin(spinPhase * kTwoPi)) * 0.85f;
             spinPhase += spinHz / currentSampleRate;
         }
-        float dryL = filteredL * (1.0f -pan));f + std::min(0.0f, pan));
+        float dryL = filteredL * (1.0f - std::max(0.0f, pan));
+        float dryR = filteredR * (1.0f + std::min(0.0f, pan));
 
         int rPosL = (delayWritePos - dSamplesL + delayLen) % delayLen;
         int rPosR = (delayWritePos - dSamplesR + delayLen) % delayLen;
@@ -246,7 +243,10 @@ void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         rmsAcc += outL[i] * outL[i] + outR[i] * outR[i];
     }
 
-    currentRmsLevel.store(/ (numSamples * 2.0f)));Processor::getStateInformation(juce::MemoryBlock& destData) {
+    currentRmsLevel.store(std::sqrt(rmsAcc / (numSamples * 2.0f)));
+}
+
+void PresetFlowDarkProcessor::getStateInformation(juce::MemoryBlock& destData) {
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     copyXmlToBinary(*xml, destData);
