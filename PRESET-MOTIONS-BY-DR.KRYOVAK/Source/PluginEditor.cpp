@@ -292,7 +292,7 @@ void PresetFlowDarkEditor::paint(juce::Graphics& g) {
     drawSubwoofer(g, 84.0f, 154.0f, 48.0f * scale);
 
     g.setColour(juce::Colour(0xff0f172a));
-    g.setFont(juce::Font(10.5f,const char* topLabels[] = { "MASTER", "ATTACK", "SUSTAIN", "RELEASE" };
+    g.drawText(processor.getProgramName(processor.getCurrentProgram()), 478, 19, 282, 24, juce::Justification::centred);
     for (int i = 0; i < 4; ++i)
         g.drawText(topLabels[i], 160 + i * 85, 154, 75, 14, juce::Justification::centred);
     const char* botLabels[] = { "HIGHPASS", "LOWPASS", "DELAY" };
