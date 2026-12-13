@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "DarkTrapPresets.h"
 
 class PresetFlowDarkProcessor : public juce::AudioProcessor {
 public:
