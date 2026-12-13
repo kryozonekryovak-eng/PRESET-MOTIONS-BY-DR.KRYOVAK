@@ -1,7 +1,5 @@
 #include "PluginEditor.h"
 
-//==============================================================================
-// Font helper that works on both JUCE 7 and JUCE 8
 static juce::Font makeFont(float height, bool bold = false) {
 #if JUCE_MAJOR_VERSION >= 8
     return juce::Font(juce::FontOptions(height, bold ? juce::Font::bold : juce::Font::plain));
@@ -10,9 +8,6 @@ static juce::Font makeFont(float height, bool bold = false) {
 #endif
 }
 
-//==============================================================================
-// AlienTechLookAndFeel
-//==============================================================================
 AlienTechLookAndFeel::AlienTechLookAndFeel() {
     setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xd00b1120));
     setColour(juce::ComboBox::textColourId, juce::Colours::white);
@@ -42,19 +37,16 @@ void AlienTechLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int
     auto cy = bounds.getCentreY();
     auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
 
-    // track
     juce::Path bgArc;
     bgArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
     g.setColour(juce::Colour(0x500f172a));
     g.strokePath(bgArc, juce::PathStrokeType(2.5f));
 
-    // value arc
     juce::Path valArc;
     valArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, angle, true);
     g.setColour(juce::Colour(0xffff6b00));
     g.strokePath(valArc, juce::PathStrokeType(3.0f));
 
-    // octagon knob body
     float r = radius * 0.80f;
     juce::Path oct;
     for (int i = 0; i < 8; ++i) {
@@ -78,7 +70,6 @@ void AlienTechLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int
         g.drawLine(cx, cy, cx + std::cos(a) * r, cy + std::sin(a) * r, 0.8f);
     }
 
-    // pointer (angle 0 = 12 o'clock in JUCE)
     g.setColour(juce::Colours::white);
     g.drawLine(cx, cy, cx + std::sin(angle) * r, cy - std::cos(angle) * r, 2.2f);
 }
@@ -97,9 +88,6 @@ void AlienTechLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButto
     g.drawText(b.getButtonText(), r, juce::Justification::centred);
 }
 
-//==============================================================================
-// Drawing helpers
-//==============================================================================
 static void drawLed(juce::Graphics& g, float cx, float cy, float targetX, float targetY, juce::Colour c) {
     float ang = std::atan2(targetY - cy, targetX - cx);
     float len = 140.0f;
@@ -158,9 +146,6 @@ static void drawSubwoofer(juce::Graphics& g, float cx, float cy, float r) {
     g.restoreState();
 }
 
-//==============================================================================
-// VectorJoystick
-//==============================================================================
 VectorJoystick::VectorJoystick(juce::AudioProcessorValueTreeState& apvts) : state(apvts) {}
 
 void VectorJoystick::paint(juce::Graphics& g) {
@@ -181,14 +166,13 @@ void VectorJoystick::paint(juce::Graphics& g) {
     g.drawText("C: SQR", 6, getHeight() - 18, 52, 14, juce::Justification::left);
     g.drawText("D: OCT", getWidth() - 58, getHeight() - 18, 52, 14, juce::Justification::right);
 
-    // normalised 0..1 values, so this works whatever range the parameters use
     float vx = 0.5f, vy = 0.5f;
     if (auto* px = state.getParameter("vecX")) vx = px->getValue();
     if (auto* py = state.getParameter("vecY")) vy = py->getValue();
 
-    float bx = getWidth() * 0.5f;     // joystick base
+    float bx = getWidth() * 0.5f;
     float by = getHeight() * 0.55f;
-    float cx = vx * getWidth();       // stick head
+    float cx = vx * getWidth();
     float cy = vy * getHeight();
 
     for (int i = 3; i >= 1; --i) {
@@ -226,7 +210,6 @@ void VectorJoystick::mouseUp(const juce::MouseEvent&) {
 
 void VectorJoystick::updateFromMouse(const juce::MouseEvent& e) {
     if (getWidth() <= 0 || getHeight() <= 0) return;
-
     float nx = juce::jlimit(0.0f, 1.0f, e.position.x / static_cast<float>(getWidth()));
     float ny = juce::jlimit(0.0f, 1.0f, e.position.y / static_cast<float>(getHeight()));
     if (auto* px = state.getParameter("vecX")) px->setValueNotifyingHost(nx);
@@ -234,9 +217,6 @@ void VectorJoystick::updateFromMouse(const juce::MouseEvent& e) {
     repaint();
 }
 
-//==============================================================================
-// PresetFlowDarkEditor
-//==============================================================================
 PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
     : AudioProcessorEditor(&p), audioProcessor(p), vectorPad(p.apvts) {
     setLookAndFeel(&alienLnf);
@@ -286,24 +266,24 @@ PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
     addAndMakeVisible(gateBtn);
     addAndMakeVisible(texBtn);
 
-    volAtt   = std::make_unique<SliderAtt>(p.apvts, "volume",   volSlider);
-    atkAtt   = std::make_unique<SliderAtt>(p.apvts, "attack",   atkSlider);
-    susAtt   = std::make_unique<SliderAtt>(p.apvts, "sustain",  susSlider);
-    relAtt   = std::make_unique<SliderAtt>(p.apvts, "release",  relSlider);
-    hpAtt    = std::make_unique<SliderAtt>(p.apvts, "hp",       hpSlider);
-    lpAtt    = std::make_unique<SliderAtt>(p.apvts, "lp",       lpSlider);
-    delayAtt = std::make_unique<SliderAtt>(p.apvts, "delayMix", delaySlider);
+    volAtt   = std::make_unique<SliderAtt>(audioProcessor.apvts, "volume",   volSlider);
+    atkAtt   = std::make_unique<SliderAtt>(audioProcessor.apvts, "attack",   atkSlider);
+    susAtt   = std::make_unique<SliderAtt>(audioProcessor.apvts, "sustain",  susSlider);
+    relAtt   = std::make_unique<SliderAtt>(audioProcessor.apvts, "release",  relSlider);
+    hpAtt    = std::make_unique<SliderAtt>(audioProcessor.apvts, "hp",       hpSlider);
+    lpAtt    = std::make_unique<SliderAtt>(audioProcessor.apvts, "lp",       lpSlider);
+    delayAtt = std::make_unique<SliderAtt>(audioProcessor.apvts, "delayMix", delaySlider);
 
-    lfoAtt       = std::make_unique<ComboAtt>(p.apvts, "lfoRate",   lfoBox);
-    gateAtt      = std::make_unique<ComboAtt>(p.apvts, "gateMode",  gateBox);
-    spinAtt      = std::make_unique<ComboAtt>(p.apvts, "spin",      spinBox);
-    chordModeAtt = std::make_unique<ComboAtt>(p.apvts, "chordMode", chordModeBox);
-    chordRootAtt = std::make_unique<ComboAtt>(p.apvts, "chordRoot", chordRootBox);
+    lfoAtt       = std::make_unique<ComboAtt>(audioProcessor.apvts, "lfoRate",   lfoBox);
+    gateAtt      = std::make_unique<ComboAtt>(audioProcessor.apvts, "gateMode",  gateBox);
+    spinAtt      = std::make_unique<ComboAtt>(audioProcessor.apvts, "spin",      spinBox);
+    chordModeAtt = std::make_unique<ComboAtt>(audioProcessor.apvts, "chordMode", chordModeBox);
+    chordRootAtt = std::make_unique<ComboAtt>(audioProcessor.apvts, "chordRoot", chordRootBox);
 
-    flickAtt   = std::make_unique<BtnAtt>(p.apvts, "autoFlick", flickBtn);
-    scAtt      = std::make_unique<BtnAtt>(p.apvts, "sidechain", scBtn);
-    gateBtnAtt = std::make_unique<BtnAtt>(p.apvts, "gateOn",    gateBtn);
-    texAtt     = std::make_unique<BtnAtt>(p.apvts, "texturize", texBtn);
+    flickAtt   = std::make_unique<BtnAtt>(audioProcessor.apvts, "autoFlick", flickBtn);
+    scAtt      = std::make_unique<BtnAtt>(audioProcessor.apvts, "sidechain", scBtn);
+    gateBtnAtt = std::make_unique<BtnAtt>(audioProcessor.apvts, "gateOn",    gateBtn);
+    texAtt     = std::make_unique<BtnAtt>(audioProcessor.apvts, "texturize", texBtn);
 
     startTimerHz(30);
 }
@@ -316,14 +296,12 @@ PresetFlowDarkEditor::~PresetFlowDarkEditor() {
 void PresetFlowDarkEditor::timerCallback() { repaint(); }
 
 void PresetFlowDarkEditor::paint(juce::Graphics& g) {
-    // iridescent background
     juce::ColourGradient iri(juce::Colour(0xffe2e8f0), 0.0f, 0.0f,
                              juce::Colour(0xffa855f7), static_cast<float>(getWidth()), static_cast<float>(getHeight()), false);
     iri.addColour(0.45, juce::Colour(0xff38bdf8));
     g.setGradientFill(iri);
     g.fillAll();
 
-    // side tick marks
     g.setColour(juce::Colour(0x60ffffff));
     for (int i = 0; i < 12; ++i) {
         float y = 30.0f + i * 32.0f;
@@ -331,24 +309,20 @@ void PresetFlowDarkEditor::paint(juce::Graphics& g) {
         g.drawLine(static_cast<float>(getWidth() - 42), y, static_cast<float>(getWidth()), y, 1.4f);
     }
 
-    // glass panel
     g.setColour(juce::Colour(0x88f1f5f9));
     g.fillRoundedRectangle(14.0f, 14.0f, getWidth() - 28.0f, getHeight() - 28.0f, 12.0f);
     g.setColour(juce::Colour(0xc0ffffff));
     g.drawRoundedRectangle(14.0f, 14.0f, getWidth() - 28.0f, getHeight() - 28.0f, 12.0f, 1.8f);
 
-    // corner LEDs
     drawLed(g, 24.0f, 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
     drawLed(g, getWidth() - 24.0f, 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
     drawLed(g, 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
     drawLed(g, getWidth() - 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
 
-    // title
     g.setColour(juce::Colour(0xff0f172a));
     g.setFont(makeFont(18.0f, true));
     g.drawText("PRESET-FLOW BY DR.KRYOVAK", 46, 18, 360, 26, juce::Justification::left);
 
-    // preset name box
     g.setColour(juce::Colour(0xd0050814));
     g.fillRoundedRectangle(474.0f, 18.0f, 290.0f, 26.0f, 5.0f);
     g.setColour(juce::Colour(0xffa855f7));
@@ -358,12 +332,10 @@ void PresetFlowDarkEditor::paint(juce::Graphics& g) {
     g.drawText(audioProcessor.getProgramName(audioProcessor.getCurrentProgram()),
                478, 19, 282, 24, juce::Justification::centred);
 
-    // pulsing subwoofer
     float rms = audioProcessor.currentRmsLevel.load();
     float scale = 1.0f + juce::jmin(0.20f, rms * 0.50f);
     drawSubwoofer(g, 84.0f, 154.0f, 48.0f * scale);
 
-    // knob labels
     g.setColour(juce::Colour(0xff0f172a));
     g.setFont(makeFont(10.5f, true));
     const char* topLabels[] = { "MASTER", "ATTACK", "SUSTAIN", "RELEASE" };
@@ -380,25 +352,21 @@ void PresetFlowDarkEditor::resized() {
     nextBtn.setBounds(772, 18, 36, 26);
     vectorPad.setBounds(650, 72, 180, 170);
 
-    // top row of knobs
     volSlider.setBounds(160, 70, 75, 84);
     atkSlider.setBounds(245, 70, 75, 84);
     susSlider.setBounds(330, 70, 75, 84);
     relSlider.setBounds(415, 70, 75, 84);
 
-    // bottom row of knobs
     hpSlider.setBounds(160, 165, 75, 84);
     lpSlider.setBounds(245, 165, 75, 84);
     delaySlider.setBounds(330, 165, 75, 84);
 
-    // dropdowns
     lfoBox.setBounds(40, 290, 110, 26);
     gateBox.setBounds(160, 290, 140, 26);
     spinBox.setBounds(310, 290, 100, 26);
     chordModeBox.setBounds(420, 290, 110, 26);
     chordRootBox.setBounds(540, 290, 80, 26);
 
-    // toggle buttons
     flickBtn.setBounds(40, 335, 130, 30);
     scBtn.setBounds(180, 335, 130, 30);
     gateBtn.setBounds(320, 335, 130, 30);
