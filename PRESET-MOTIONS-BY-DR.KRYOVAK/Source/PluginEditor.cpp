@@ -274,7 +274,7 @@ void PresetFlowDarkEditor::paint(juce::Graphics& g) {
     drawLed(g, getWidth() - 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
 
     g.setColour(juce::Colour(0xff0f172a));
-    g.setFont(juce::Font(18.0f, jug.drawText("PRESET-FLOW BY DR.KRYOVAK", 46, 18, 360, 26, juce::Justification::left);
+    g.drawText(processor.getProgramName(processor.getCurrentProgram()), 478, 19, 282, 24, juce::Justification::centred);
 
     g.setColour(juce::Colour(0xd0050814));
     g.fillRoundedRectangle(474.0f, 18.0f, 290.0f, 26.0f, 5.0f);
