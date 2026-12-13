@@ -1,102 +1,193 @@
-#include "PluginEditor.h"
+#pragma once
 
-namespace {
+#include "PluginProcessor.h"   // must bring in JUCE and declare PresetFlowDarkProcessor
+
+//==============================================================================
+// Custom look for knobs, toggle buttons, combo boxes and popup menus
 class AlienTechLookAndFeel : public juce::LookAndFeel_V4 {
 public:
-    AlienTechLookAndFeel() {
-        setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xd00b1120));
-        setColour(juce::ComboBox::textColourId, juce::Colours::white);
-        setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff38bdf8));
-        setColour(juce::ComboBox::arrowColourId, juce::Colour(0xffff4db8));
-        setColour(juce::PopupMenu::backgroundColourId, juce::Colour(0xff090d1a));
-        setColour(juce::PopupMenu::textColourId, juce::Colours::white);
-        // RECONSTRUCTED: these two lines were cut off in the original
-        setColour(juce::PopupMenu::highlightedBackgroundColourId, juce::Colour(0xffff2a85));
-        setColour(juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
-
-        setColour(juce::TextButton::buttonColourId, juce::Colour(0xd00f172a));
-        setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xd0ff2a85));
-        setColour(juce::TextButton::textColourOffId, juce::Colours::white);
-        setColour(juce::TextButton::textColourOnId, juce::Colours::white);
-        setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
-        setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-    }
+    AlienTechLookAndFeel();
 
     void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                           float sliderPos, float rotaryStartAngle, float rotaryEndAngle,
-                          juce::Slider&) override {
-        auto bounds = juce::Rectangle<int>(x, y, width, height).toFloat().reduced(5.0f);
-        auto radius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f;
-        auto cx = bounds.getCentreX();
-        auto cy = bounds.getCentreY();
-        auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
+                          juce::Slider& slider) override;
 
-        juce::Path bgArc;
-        bgArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
-        g.setColour(juce::Colour(0x500f172a));
-        g.strokePath(bgArc, juce::PathStrokeType(2.5f));
-
-        juce::Path valArc;
-        valArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, angle, true);
-        g.setColour(juce::Colour(0xffff6b00));
-        g.strokePath(valArc, juce::PathStrokeType(3.0f));
-
-        float r = radius * 0.80f;
-
-        // RECONSTRUCTED: octagon knob body
-        juce::Path oct;
-        for (int i = 0; i < 8; ++i) {
-            float a = angle + i * 0.785398f;
-            float px = cx + std::cos(a) * r;
-            float py = cy + std::sin(a) * r;
-            if (i == 0) oct.startNewSubPath(px, py);
-            else oct.lineTo(px, py);
-        }
-        oct.closeSubPath();
-
-        juce::ColourGradient grad(juce::Colour(0xffffbe73), cx - r * 0.4f, cy - r * 0.4f,
-                                  juce::Colour(0xffea580c), cx + r * 0.6f, cy + r * 0.6f, true);
-        g.setGradientFill(grad);
-        g.fillPath(oct);
-
-        g.setColour(juce::Colour(0xb0ffffff));
-        g.strokePath(oct, juce::PathStrokeType(1.2f));
-        for (int i = 0; i < 8; ++i) {
-            float a = angle + i * 0.785398f;
-            g.drawLine(cx, cy, cx + std::cos(a) * r, cy + std::sin(a) * r, 0.8f);
-        }
-
-        // RECONSTRUCTED: white pointer line (12 o'clock = angle 0 in JUCE)
-        g.setColour(juce::Colours::white);
-        g.drawLine(cx, cy, cx + std::sin(angle) * r, cy - std::cos(angle) * r, 2.2f);
-    }
-
-    void drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool, bool) override {
-        auto r = b.getLocalBounds().toFloat().reduced(1.5f);
-        bool on = b.getToggleState();
-        g.setColour(on ? juce::Colour(0xd0ff2a85) : juce::Colour(0xd00b1120));
-        g.fillRoundedRectangle(r, 5.0f);
-        g.setColour(on ? juce::Colour(0xffff80bf) : juce::Colour(0xff38bdf8));
-        g.drawRoundedRectangle(r, 5.0f, 1.5f);
-        g.setColour(juce::Colours::white);
-        g.setFont(juce::Font(11.0f, juce::Font::bold));
-        g.drawText(b.getButtonText(), r, juce::Justification::centred);
-    }
+    void drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
+                          bool shouldDrawButtonAsHighlighted,
+                          bool shouldDrawButtonAsDown) override;
 };
-AlienTechLookAndFeel alienLnf;
+
+//==============================================================================
+// XY pad bound to the "vecX" / "vecY" parameters
+class VectorJoystick : public juce::Component {
+public:
+    explicit VectorJoystick(juce::AudioProcessorValueTreeState& apvts);
+
+    void paint(juce::Graphics& g) override;
+    void mouseDown(const juce::MouseEvent& e) override;
+    void mouseDrag(const juce::MouseEvent& e) override;
+    void mouseUp(const juce::MouseEvent& e) override;
+
+private:
+    void updateFromMouse(const juce::MouseEvent& e);
+
+    juce::AudioProcessorValueTreeState& state;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VectorJoystick)
+};
+
+//==============================================================================
+class PresetFlowDarkEditor : public juce::AudioProcessorEditor,
+                             private juce::Timer {
+public:
+    explicit PresetFlowDarkEditor(PresetFlowDarkProcessor& p);
+    ~PresetFlowDarkEditor() override;
+
+    void paint(juce::Graphics& g) override;
+    void resized() override;
+
+private:
+    void timerCallback() override;
+
+    using SliderAtt = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using ComboAtt  = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
+    using BtnAtt    = juce::AudioProcessorValueTreeState::ButtonAttachment;
+
+    // NOTE: member order matters. Look-and-feel first (destroyed last),
+    // attachments last (destroyed before the controls they point at).
+    PresetFlowDarkProcessor& audioProcessor;
+    AlienTechLookAndFeel alienLnf;
+
+    VectorJoystick vectorPad;
+
+    juce::Slider volSlider, atkSlider, susSlider, relSlider, hpSlider, lpSlider, delaySlider;
+    juce::TextButton prevBtn, nextBtn;
+    juce::ComboBox lfoBox, gateBox, spinBox, chordModeBox, chordRootBox;
+    juce::ToggleButton flickBtn, scBtn, gateBtn, texBtn;
+
+    std::unique_ptr<SliderAtt> volAtt, atkAtt, susAtt, relAtt, hpAtt, lpAtt, delayAtt;
+    std::unique_ptr<ComboAtt>  lfoAtt, gateAtt, spinAtt, chordModeAtt, chordRootAtt;
+    std::unique_ptr<BtnAtt>    flickAtt, scAtt, gateBtnAtt, texAtt;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PresetFlowDarkEditor)
+};
+
+PluginEditor.cpp
+
+cpp
+#include "PluginEditor.h"
+
+//==============================================================================
+// Font helper that works on both JUCE 7 and JUCE 8
+static juce::Font makeFont(float height, bool bold = false) {
+#if JUCE_MAJOR_VERSION >= 8
+    return juce::Font(juce::FontOptions(height, bold ? juce::Font::bold : juce::Font::plain));
+#else
+    return juce::Font(height, bold ? juce::Font::bold : juce::Font::plain);
+#endif
 }
 
+//==============================================================================
+// AlienTechLookAndFeel
+//==============================================================================
+AlienTechLookAndFeel::AlienTechLookAndFeel() {
+    setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xd00b1120));
+    setColour(juce::ComboBox::textColourId, juce::Colours::white);
+    setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff38bdf8));
+    setColour(juce::ComboBox::arrowColourId, juce::Colour(0xffff4db8));
+
+    setColour(juce::PopupMenu::backgroundColourId, juce::Colour(0xff090d1a));
+    setColour(juce::PopupMenu::textColourId, juce::Colours::white);
+    setColour(juce::PopupMenu::highlightedBackgroundColourId, juce::Colour(0xffff2a85));
+    setColour(juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
+
+    setColour(juce::TextButton::buttonColourId, juce::Colour(0xd00f172a));
+    setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xd0ff2a85));
+    setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+    setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+
+    setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
+    setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+}
+
+void AlienTechLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
+                                            float sliderPos, float rotaryStartAngle, float rotaryEndAngle,
+                                            juce::Slider&) {
+    auto bounds = juce::Rectangle<int>(x, y, width, height).toFloat().reduced(5.0f);
+    auto radius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f;
+    auto cx = bounds.getCentreX();
+    auto cy = bounds.getCentreY();
+    auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
+
+    // track
+    juce::Path bgArc;
+    bgArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
+    g.setColour(juce::Colour(0x500f172a));
+    g.strokePath(bgArc, juce::PathStrokeType(2.5f));
+
+    // value arc
+    juce::Path valArc;
+    valArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, angle, true);
+    g.setColour(juce::Colour(0xffff6b00));
+    g.strokePath(valArc, juce::PathStrokeType(3.0f));
+
+    // octagon knob body
+    float r = radius * 0.80f;
+    juce::Path oct;
+    for (int i = 0; i < 8; ++i) {
+        float a = angle + i * 0.785398f;
+        float px = cx + std::cos(a) * r;
+        float py = cy + std::sin(a) * r;
+        if (i == 0) oct.startNewSubPath(px, py);
+        else        oct.lineTo(px, py);
+    }
+    oct.closeSubPath();
+
+    juce::ColourGradient grad(juce::Colour(0xffffbe73), cx - r * 0.4f, cy - r * 0.4f,
+                              juce::Colour(0xffea580c), cx + r * 0.6f, cy + r * 0.6f, true);
+    g.setGradientFill(grad);
+    g.fillPath(oct);
+
+    g.setColour(juce::Colour(0xb0ffffff));
+    g.strokePath(oct, juce::PathStrokeType(1.2f));
+    for (int i = 0; i < 8; ++i) {
+        float a = angle + i * 0.785398f;
+        g.drawLine(cx, cy, cx + std::cos(a) * r, cy + std::sin(a) * r, 0.8f);
+    }
+
+    // pointer (angle 0 = 12 o'clock in JUCE)
+    g.setColour(juce::Colours::white);
+    g.drawLine(cx, cy, cx + std::sin(angle) * r, cy - std::cos(angle) * r, 2.2f);
+}
+
+void AlienTechLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool, bool) {
+    auto r = b.getLocalBounds().toFloat().reduced(1.5f);
+    bool on = b.getToggleState();
+
+    g.setColour(on ? juce::Colour(0xd0ff2a85) : juce::Colour(0xd00b1120));
+    g.fillRoundedRectangle(r, 5.0f);
+    g.setColour(on ? juce::Colour(0xffff80bf) : juce::Colour(0xff38bdf8));
+    g.drawRoundedRectangle(r, 5.0f, 1.5f);
+
+    g.setColour(juce::Colours::white);
+    g.setFont(makeFont(11.0f, true));
+    g.drawText(b.getButtonText(), r, juce::Justification::centred);
+}
+
+//==============================================================================
+// Drawing helpers
+//==============================================================================
 static void drawLed(juce::Graphics& g, float cx, float cy, float targetX, float targetY, juce::Colour c) {
     float ang = std::atan2(targetY - cy, targetX - cx);
     float len = 140.0f;
     float spread = 0.28f;
 
-    // RECONSTRUCTED: light-beam triangle
     juce::Path beam;
     beam.startNewSubPath(cx, cy);
     beam.lineTo(cx + std::cos(ang - spread) * len, cy + std::sin(ang - spread) * len);
     beam.lineTo(cx + std::cos(ang + spread) * len, cy + std::sin(ang + spread) * len);
     beam.closeSubPath();
+
     juce::ColourGradient beamGrad(c.withAlpha(0.35f), cx, cy, c.withAlpha(0.0f),
                                   cx + std::cos(ang) * len, cy + std::sin(ang) * len, false);
     g.setGradientFill(beamGrad);
@@ -144,6 +235,9 @@ static void drawSubwoofer(juce::Graphics& g, float cx, float cy, float r) {
     g.restoreState();
 }
 
+//==============================================================================
+// VectorJoystick
+//==============================================================================
 VectorJoystick::VectorJoystick(juce::AudioProcessorValueTreeState& apvts) : state(apvts) {}
 
 void VectorJoystick::paint(juce::Graphics& g) {
@@ -155,22 +249,23 @@ void VectorJoystick::paint(juce::Graphics& g) {
 
     g.setColour(juce::Colour(0x40ffffff));
     g.drawVerticalLine(getWidth() / 2, 0.0f, static_cast<float>(getHeight()));
-    // FIXED: horizontal line must run to the width, not the height
     g.drawHorizontalLine(getHeight() / 2, 0.0f, static_cast<float>(getWidth()));
 
     g.setColour(juce::Colours::white);
     g.setFont(10.0f);
-    // RECONSTRUCTED: the A and B labels were merged into one broken line
     g.drawText("A: SAW", 6, 4, 52, 14, juce::Justification::left);
     g.drawText("B: TRI", getWidth() - 58, 4, 52, 14, juce::Justification::right);
     g.drawText("C: SQR", 6, getHeight() - 18, 52, 14, juce::Justification::left);
     g.drawText("D: OCT", getWidth() - 58, getHeight() - 18, 52, 14, juce::Justification::right);
 
-    float vx = state.getRawParameterValue("vecX")->load();
-    float vy = state.getRawParameterValue("vecY")->load();
-    float bx = getWidth() * 0.5f;
+    // normalised 0..1 values, so this works whatever range the parameters use
+    float vx = 0.5f, vy = 0.5f;
+    if (auto* px = state.getParameter("vecX")) vx = px->getValue();
+    if (auto* py = state.getParameter("vecY")) vy = py->getValue();
+
+    float bx = getWidth() * 0.5f;     // joystick base
     float by = getHeight() * 0.55f;
-    float cx = vx * getWidth();
+    float cx = vx * getWidth();       // stick head
     float cy = vy * getHeight();
 
     for (int i = 3; i >= 1; --i) {
@@ -193,19 +288,34 @@ void VectorJoystick::paint(juce::Graphics& g) {
     g.drawRoundedRectangle(cx - 11.0f, cy - 14.0f, 22.0f, 28.0f, 6.0f, 1.2f);
 }
 
-void VectorJoystick::mouseDown(const juce::MouseEvent& e) { updateFromMouse(e); }
+void VectorJoystick::mouseDown(const juce::MouseEvent& e) {
+    if (auto* px = state.getParameter("vecX")) px->beginChangeGesture();
+    if (auto* py = state.getParameter("vecY")) py->beginChangeGesture();
+    updateFromMouse(e);
+}
+
 void VectorJoystick::mouseDrag(const juce::MouseEvent& e) { updateFromMouse(e); }
 
+void VectorJoystick::mouseUp(const juce::MouseEvent&) {
+    if (auto* px = state.getParameter("vecX")) px->endChangeGesture();
+    if (auto* py = state.getParameter("vecY")) py->endChangeGesture();
+}
+
 void VectorJoystick::updateFromMouse(const juce::MouseEvent& e) {
+    if (getWidth() <= 0 || getHeight() <= 0) return;
+
     float nx = juce::jlimit(0.0f, 1.0f, e.position.x / static_cast<float>(getWidth()));
     float ny = juce::jlimit(0.0f, 1.0f, e.position.y / static_cast<float>(getHeight()));
-    if (auto* p = state.getParameter("vecX")) p->setValueNotifyingHost(nx);
-    if (auto* p = state.getParameter("vecY")) p->setValueNotifyingHost(ny);
+    if (auto* px = state.getParameter("vecX")) px->setValueNotifyingHost(nx);
+    if (auto* py = state.getParameter("vecY")) py->setValueNotifyingHost(ny);
     repaint();
 }
 
+//==============================================================================
+// PresetFlowDarkEditor
+//==============================================================================
 PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
-    : AudioProcessorEditor(&p), processor(p), vectorPad(p.apvts) {
+    : AudioProcessorEditor(&p), audioProcessor(p), vectorPad(p.apvts) {
     setLookAndFeel(&alienLnf);
     setSize(860, 420);
     addAndMakeVisible(vectorPad);
@@ -216,60 +326,66 @@ PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
         addAndMakeVisible(s);
     };
     setupSlider(volSlider); setupSlider(atkSlider); setupSlider(susSlider);
-    setupSlider(relSlider); setupSlider(hpSlider); setupSlider(lpSlider); setupSlider(delaySlider);
+    setupSlider(relSlider); setupSlider(hpSlider);  setupSlider(lpSlider);
+    setupSlider(delaySlider);
 
     prevBtn.setButtonText("<");
     nextBtn.setButtonText(">");
-    addAndMakeVisible(prevBtn); addAndMakeVisible(nextBtn);
+    addAndMakeVisible(prevBtn);
+    addAndMakeVisible(nextBtn);
     prevBtn.onClick = [this] {
-        int total = processor.getNumPrograms();
-        processor.setCurrentProgram((processor.getCurrentProgram() - 1 + total) % total);
+        int total = juce::jmax(1, audioProcessor.getNumPrograms());
+        audioProcessor.setCurrentProgram((audioProcessor.getCurrentProgram() - 1 + total) % total);
     };
     nextBtn.onClick = [this] {
-        processor.setCurrentProgram((processor.getCurrentProgram() + 1) % processor.getNumPrograms());
+        int total = juce::jmax(1, audioProcessor.getNumPrograms());
+        audioProcessor.setCurrentProgram((audioProcessor.getCurrentProgram() + 1) % total);
     };
 
-    lfoBox.addItemList({"1/1", "1/2", "1/4", "1/8", "1/16", "1/32"}, 1);
-    gateBox.addItemList({"BOUNCY", "RHYTHMIC", "ARP", "PITCH DN", "PITCH UP", "STUTTER", "GLITCH HOP", "OCT JUMP"}, 1);
-    spinBox.addItemList({"OFF", "SLOW", "MED", "FAST"}, 1);
-    chordModeBox.addItemList({"PRESET", "MIN", "MAJ"}, 1);
-    chordRootBox.addItemList({"A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#"}, 1);
+    lfoBox.addItemList({ "1/1", "1/2", "1/4", "1/8", "1/16", "1/32" }, 1);
+    gateBox.addItemList({ "BOUNCY", "RHYTHMIC", "ARP", "PITCH DN", "PITCH UP", "STUTTER", "GLITCH HOP", "OCT JUMP" }, 1);
+    spinBox.addItemList({ "OFF", "SLOW", "MED", "FAST" }, 1);
+    chordModeBox.addItemList({ "PRESET", "MIN", "MAJ" }, 1);
+    chordRootBox.addItemList({ "A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#" }, 1);
 
-    addAndMakeVisible(lfoBox); addAndMakeVisible(gateBox); addAndMakeVisible(spinBox);
-    addAndMakeVisible(chordModeBox); addAndMakeVisible(chordRootBox);
+    addAndMakeVisible(lfoBox);
+    addAndMakeVisible(gateBox);
+    addAndMakeVisible(spinBox);
+    addAndMakeVisible(chordModeBox);
+    addAndMakeVisible(chordRootBox);
 
     flickBtn.setButtonText("AUTO FLICK");
     scBtn.setButtonText("SIDE CHAINZ");
     gateBtn.setButtonText("GATED FX");
     texBtn.setButtonText("TEXTURE");
-    addAndMakeVisible(flickBtn); addAndMakeVisible(scBtn); addAndMakeVisible(gateBtn); addAndMakeVisible(texBtn);
+    addAndMakeVisible(flickBtn);
+    addAndMakeVisible(scBtn);
+    addAndMakeVisible(gateBtn);
+    addAndMakeVisible(texBtn);
 
-    volAtt = std::make_unique<SliderAtt>(p.apvts, "volume", volSlider);
-    atkAtt = std::make_unique<SliderAtt>(p.apvts, "attack", atkSlider);
-    susAtt = std::make_unique<SliderAtt>(p.apvts, "sustain", susSlider);
-    relAtt = std::make_unique<SliderAtt>(p.apvts, "release", relSlider);
-    hpAtt  = std::make_unique<SliderAtt>(p.apvts, "hp", hpSlider);
-    lpAtt  = std::make_unique<SliderAtt>(p.apvts, "lp", lpSlider);
+    volAtt   = std::make_unique<SliderAtt>(p.apvts, "volume",   volSlider);
+    atkAtt   = std::make_unique<SliderAtt>(p.apvts, "attack",   atkSlider);
+    susAtt   = std::make_unique<SliderAtt>(p.apvts, "sustain",  susSlider);
+    relAtt   = std::make_unique<SliderAtt>(p.apvts, "release",  relSlider);
+    hpAtt    = std::make_unique<SliderAtt>(p.apvts, "hp",       hpSlider);
+    lpAtt    = std::make_unique<SliderAtt>(p.apvts, "lp",       lpSlider);
     delayAtt = std::make_unique<SliderAtt>(p.apvts, "delayMix", delaySlider);
 
-    lfoAtt = std::make_unique<ComboAtt>(p.apvts, "lfoRate", lfoBox);
-    gateAtt = std::make_unique<ComboAtt>(p.apvts, "gateMode", gateBox);
-    spinAtt = std::make_unique<ComboAtt>(p.apvts, "spin", spinBox);
+    lfoAtt       = std::make_unique<ComboAtt>(p.apvts, "lfoRate",   lfoBox);
+    gateAtt      = std::make_unique<ComboAtt>(p.apvts, "gateMode",  gateBox);
+    spinAtt      = std::make_unique<ComboAtt>(p.apvts, "spin",      spinBox);
     chordModeAtt = std::make_unique<ComboAtt>(p.apvts, "chordMode", chordModeBox);
     chordRootAtt = std::make_unique<ComboAtt>(p.apvts, "chordRoot", chordRootBox);
 
-    flickAtt = std::make_unique<BtnAtt>(p.apvts, "autoFlick", flickBtn);
-    scAtt = std::make_unique<BtnAtt>(p.apvts, "sidechain", scBtn);
-    gateBtnAtt = std::make_unique<BtnAtt>(p.apvts, "gateOn", gateBtn);
-    texAtt = std::make_unique<BtnAtt>(p.apvts, "texturize", texBtn);
+    flickAtt   = std::make_unique<BtnAtt>(p.apvts, "autoFlick", flickBtn);
+    scAtt      = std::make_unique<BtnAtt>(p.apvts, "sidechain", scBtn);
+    gateBtnAtt = std::make_unique<BtnAtt>(p.apvts, "gateOn",    gateBtn);
+    texAtt     = std::make_unique<BtnAtt>(p.apvts, "texturize", texBtn);
 
     startTimerHz(30);
 }
 
-// RECONSTRUCTED: the original file was cut off before this point.
-// If your PluginEditor.h already defines this destructor inline, delete this block.
-// If the header does not declare it, add:  ~PresetFlowDarkEditor() override;
-Source/PluginProcessor.cpp
+PresetFlowDarkEditor::~PresetFlowDarkEditor() {
     stopTimer();
     setLookAndFeel(nullptr);
 }
@@ -277,12 +393,14 @@ Source/PluginProcessor.cpp
 void PresetFlowDarkEditor::timerCallback() { repaint(); }
 
 void PresetFlowDarkEditor::paint(juce::Graphics& g) {
+    // iridescent background
     juce::ColourGradient iri(juce::Colour(0xffe2e8f0), 0.0f, 0.0f,
                              juce::Colour(0xffa855f7), static_cast<float>(getWidth()), static_cast<float>(getHeight()), false);
     iri.addColour(0.45, juce::Colour(0xff38bdf8));
     g.setGradientFill(iri);
     g.fillAll();
 
+    // side tick marks
     g.setColour(juce::Colour(0x60ffffff));
     for (int i = 0; i < 12; ++i) {
         float y = 30.0f + i * 32.0f;
@@ -290,34 +408,41 @@ void PresetFlowDarkEditor::paint(juce::Graphics& g) {
         g.drawLine(static_cast<float>(getWidth() - 42), y, static_cast<float>(getWidth()), y, 1.4f);
     }
 
+    // glass panel
     g.setColour(juce::Colour(0x88f1f5f9));
     g.fillRoundedRectangle(14.0f, 14.0f, getWidth() - 28.0f, getHeight() - 28.0f, 12.0f);
     g.setColour(juce::Colour(0xc0ffffff));
     g.drawRoundedRectangle(14.0f, 14.0f, getWidth() - 28.0f, getHeight() - 28.0f, 12.0f, 1.8f);
 
+    // corner LEDs
     drawLed(g, 24.0f, 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
     drawLed(g, getWidth() - 24.0f, 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
     drawLed(g, 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
     drawLed(g, getWidth() - 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
 
+    // title
     g.setColour(juce::Colour(0xff0f172a));
-    g.setFont(juce::Font(18.0f, juce::Font::bold));
+    g.setFont(makeFont(18.0f, true));
     g.drawText("PRESET-FLOW BY DR.KRYOVAK", 46, 18, 360, 26, juce::Justification::left);
 
+    // preset name box
     g.setColour(juce::Colour(0xd0050814));
     g.fillRoundedRectangle(474.0f, 18.0f, 290.0f, 26.0f, 5.0f);
     g.setColour(juce::Colour(0xffa855f7));
     g.drawRoundedRectangle(474.0f, 18.0f, 290.0f, 26.0f, 5.0f, 1.2f);
     g.setColour(juce::Colours::white);
     g.setFont(14.0f);
-    g.drawText(processor.getProgramName(processor.getCurrentProgram()), 478, 19, 282, 24, juce::Justification::centred);
+    g.drawText(audioProcessor.getProgramName(audioProcessor.getCurrentProgram()),
+               478, 19, 282, 24, juce::Justification::centred);
 
-    float rms = processor.currentRmsLevel.load();
+    // pulsing subwoofer
+    float rms = audioProcessor.currentRmsLevel.load();
     float scale = 1.0f + juce::jmin(0.20f, rms * 0.50f);
     drawSubwoofer(g, 84.0f, 154.0f, 48.0f * scale);
 
+    // knob labels
     g.setColour(juce::Colour(0xff0f172a));
-    g.setFont(juce::Font(10.5f, juce::Font::bold));
+    g.setFont(makeFont(10.5f, true));
     const char* topLabels[] = { "MASTER", "ATTACK", "SUSTAIN", "RELEASE" };
     for (int i = 0; i < 4; ++i)
         g.drawText(topLabels[i], 160 + i * 85, 154, 75, 14, juce::Justification::centred);
@@ -332,23 +457,25 @@ void PresetFlowDarkEditor::resized() {
     nextBtn.setBounds(772, 18, 36, 26);
     vectorPad.setBounds(650, 72, 180, 170);
 
+    // top row of knobs
     volSlider.setBounds(160, 70, 75, 84);
     atkSlider.setBounds(245, 70, 75, 84);
     susSlider.setBounds(330, 70, 75, 84);
     relSlider.setBounds(415, 70, 75, 84);
+
+    // bottom row of knobs
     hpSlider.setBounds(160, 165, 75, 84);
     lpSlider.setBounds(245, 165, 75, 84);
-
-    // RECONSTRUCTED: everything below was cut off in the original.
-    // Positions are my best-fit layout; nudge them to match your original design.
     delaySlider.setBounds(330, 165, 75, 84);
 
+    // dropdowns
     lfoBox.setBounds(40, 290, 110, 26);
     gateBox.setBounds(160, 290, 140, 26);
     spinBox.setBounds(310, 290, 100, 26);
     chordModeBox.setBounds(420, 290, 110, 26);
     chordRootBox.setBounds(540, 290, 80, 26);
 
+    // toggle buttons
     flickBtn.setBounds(40, 335, 130, 30);
     scBtn.setBounds(180, 335, 130, 30);
     gateBtn.setBounds(320, 335, 130, 30);
