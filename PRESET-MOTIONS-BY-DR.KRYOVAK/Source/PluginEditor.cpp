@@ -9,13 +9,13 @@ public:
         setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff38bdf8));
         setColour(juce::ComboBox::arrowColourId, juce::Colour(0xffff4db8));
         setColour(juce::PopupMenu::backgroundColourId, juce::Colour(0xff090d1a));
-        setColour(juce::PopupMenu::textColourId, juce::Colours::white);
-        setColour(juce::PopupMenu::highlightedBackgroundColourId, juce::Colour(0x6038bdf8));
+        setColour(juce::PopupMenu::textColourId, jusetColour(juce::PopupMenu::highlightedBackgroundColourId, juce::Colour(0x6038bdf8));
         setColour(juce::TextButton::buttonColourId, juce::Colour(0xd00f172a));
         setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffff2a85));
         setColour(juce::TextButton::textColourOffId, juce::Colours::white);
         setColour(juce::TextButton::textColourOnId, juce::Colours::white);
-        setColour(juce::Slider::textBoxTextColourId,setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+        setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xff0f172a));
+        setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
     }
 
     void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
@@ -38,8 +38,7 @@ public:
         g.strokePath(valArc, juce::PathStrokeType(3.0f));
 
         float r = radius * 0.80f;
-        juce::Path oct;
-        for (int i = 0; i < 8; ++i) {
+        oct;
             float a = angle + i * 0.785398f;
             float px = cx + std::cos(a) * r;
             float py = cy + std::sin(a) * r;
@@ -48,17 +47,19 @@ public:
         }
         oct.closeSubPath();
 
-        juce::ColourGradient grad(juce::Colour(0xffffbe73), cx - r * 0.4f, cy - r * 0.4f,
+grad(juce::Colour(0xffffbe73), cx - r * 0.4f, cy - r * 0.4f,
                                   juce::Colour(0xffea580c), cx + r * 0.6f, cy + r * 0.6f, true);
         g.setGradientFill(grad);
         g.fillPath(oct);
 
-        g.setColour(g.strokePath(oct, juce::PathStrokeType(1.2f));
+        g.setColour(juce::Colour(0xb0ffffff));
+        g.strokePath(oct, juce::PathStrokeType(1.2f));
         for (int i = 0; i < 8; ++i) {
             float a = angle + i * 0.785398f;
             g.drawLine(cx, cy, cx + std::cos(a) * r, cy + std::sin(a) * r, 0.8f);
         }
-        g.setColour(juce::g.drawLine(cx, cy, cx + std::sin(angle) * r, cy - std::cos(angle) * r, 2.2f);
+        g.setColour(juce::Colours::white);
+        g.drawLine(cx, cy, cx + std::sin(angle) * r, cy - std::cos(angle) * r, 2.2f);
     }
 
     void drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool, bool) override {
@@ -70,8 +71,7 @@ public:
         g.drawRoundedRectangle(r, 5.0f, 1.5f);
         g.setColour(juce::Colours::white);
         g.setFont(juce::Font(11.0f, juce::Font::bold));
-        g.drawText(b.getButtonText(), r, juce::Justification::centred);
-    }
+        g.drawText(b.getButtonText(), r,}
 };
 AlienTechLookAndFeel alienLnf;
 }
@@ -82,8 +82,7 @@ static void drawLed(juce::Graphics& g, float cx, float cy, float targetX, float 
     float spread = 0.28f;
     juce::Path beam;
     beam.startNewSubPath(cx, cy);
-    beam.lineTo(cx +- spread) * len, cy + std::sin(ang - spread) * len);
-    beam.lineTo(cx + std::cos(ang + spread) * len, cy + std::sin(ang + spread) * len);
+    beam.lineTo(cx + std::cos(ang - spread) * len, cy +- spread) * len);ang + spread) * len, cy + std::sin(ang + spread) * len);
     beam.closeSubPath();
     juce::ColourGradient beamGrad(c.withAlpha(0.35f), cx, cy, c.withAlpha(0.0f),
                                   cx + std::cos(ang) * len, cy + std::sin(ang) * len, false);
@@ -99,8 +98,7 @@ static void drawLed(juce::Graphics& g, float cx, float cy, float targetX, float 
 static void drawSubwoofer(juce::Graphics& g, float cx, float cy, float r) {
     g.setColour(juce::Colour(0xff1e293b));
     g.fillEllipse(cx - r, cy - r, r * 2.0f, r * 2.0f);
-    g.setColour(juce::Colour(0xff64748b));
-    g.drawEllipse(cx - r, cy - r, r * 2.0f, r * 2.0f, 2.0f);
+    g.setColour(g.drawEllipse(cx - r, cy - r, r * 2.0f, r * 2.0f, 2.0f);
 
     for (int i = 0; i < 8; ++i) {
         float a = i * 0.785398f;
@@ -143,7 +141,7 @@ void VectorJoystick::paint(juce::Graphics& g) {
 
     g.setColour(juce::Colour(0x40ffffff));
     g.drawVerticalLine(getWidth() / 2, 0.0f, static_cast<float>(getHeight()));
-    g.drawHorizontalLine(getHeight() / 2, 0.0f, static_cast<float>(getWidth()));
+    g.drawHorizontalLine(getHeight() / 2, 0.0f, static_cast<float>(getHeight()));
 
     g.setColour(juce::Colours::white);
     g.setFont(10.0f);
@@ -197,8 +195,7 @@ PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
     addAndMakeVisible(vectorPad);
 
     auto setupSlider = [this](juce::Slider& s) {
-        s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-        s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 52, 16);
+        s.setSliderStyle(juce::s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 52, 16);
         addAndMakeVisible(s);
     };
     setupSlider(volSlider); setupSlider(atkSlider); setupSlider(susSlider);
@@ -272,17 +269,16 @@ void PresetFlowDarkEditor::paint(juce::Graphics& g) {
     g.drawRoundedRectangle(14.0f, 14.0f, getWidth() - 28.0f, getHeight() - 28.0f, 12.0f, 1.8f);
 
     drawLed(g, 24.0f, 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
-    drawLed(g, getWidth() - 24.0f, 24.0f, 140.0f, 200.0f,drawLed(g, 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
+    drawLed(g, getWidth() - 24.0f, 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
+    drawLed(g, 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
     drawLed(g, getWidth() - 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
 
     g.setColour(juce::Colour(0xff0f172a));
-    g.setFont(juce::Font(18.0f, juce::Font::bold));
-    g.drawText("PRESET-FLOW BY DR.KRYOVAK", 46, 18, 360, 26, juce::Justification::left);
+    g.setFont(juce::Font(18.0f, jug.drawText("PRESET-FLOW BY DR.KRYOVAK", 46, 18, 360, 26, juce::Justification::left);
 
     g.setColour(juce::Colour(0xd0050814));
     g.fillRoundedRectangle(474.0f, 18.0f, 290.0f, 26.0f, 5.0f);
-    g.setColour(juce::Colour(0xffa855f7));
-    g.drawRoundedRectangle(474.0f, 18.0f, 290.0f, 26.0f, 5.0f, 1.2f);
+    g.setColour(g.drawRoundedRectangle(474.0f, 18.0f, 290.0f, 26.0f, 5.0f, 1.2f);
     g.setColour(juce::Colours::white);
     g.setFont(14.0f);
     g.drawText(processor.getProgramName(processor.getCurrentProgram()), 478, 19, 282, 24, juce::Justification::centred);
@@ -292,7 +288,8 @@ void PresetFlowDarkEditor::paint(juce::Graphics& g) {
     drawSubwoofer(g, 84.0f, 154.0f, 48.0f * scale);
 
     g.setColour(juce::Colour(0xff0f172a));
-    g.drawText(processor.getProgramName(processor.getCurrentProgram()), 478, 19, 282, 24, juce::Justification::centred);
+    g.setFont(juce::Font(10.5f, juce::Font::bold));
+    const char* topLabels[] = { "MASTER", "ATTACK", "SUSTAIN", "RELEASE" };
     for (int i = 0; i < 4; ++i)
         g.drawText(topLabels[i], 160 + i * 85, 154, 75, 14, juce::Justification::centred);
     const char* botLabels[] = { "HIGHPASS", "LOWPASS", "DELAY" };
