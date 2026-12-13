@@ -27,12 +27,12 @@ void VectorJoystick::paint(juce::Graphics& g) {
     g.drawVerticalLine(getWidth() / 2, 0.0f, static_cast<float>(getHeight()));
     g.drawHorizontalLine(getHeight() / 2, 0.0f, static_cast<float>(getWidth()));
 
-    g.setColour(g.setFont(10.0f);
+        g.setColour(juce::Colours::lightgrey);
+    g.setFont(10.0f);
     g.drawText("A: SAW", 6, 4, 50, 14, juce::Justification::left);
     g.drawText("B: TRI", getWidth() - 56, 4, 50, 14, juce::Justification::right);
-    g.drawText("C: SQR", 6, getHeight() - 18, 50, 14, juce::Justification::left);
-    g.drawText("getWidth() - 56, getHeight() - 18, 50, 14, juce::Justification::right);
-
+    g.drawText("D: OCT", getWidth() - 56, getHeight() - 18, 50, 14, juce::Justification::right);
+    
     float vx = state.getRawParameterValue("vecX")->load();
     float vy = state.getRawParameterValue("vecY")->load();
     float cx = vx * getWidth();
@@ -46,9 +46,10 @@ void VectorJoystick::paint(juce::Graphics& g) {
 void VectorJoystick::mouseDown(const juce::MouseEvent& e) { updateFromMouse(e); }
 void VectorJoystick::mouseDrag(const juce::MouseEvent& e) { updateFromMouse(e); }
 
-void VectorJoystick::updateFromMouse(const jue) { 1.0f, e.position.x / static_cast<float>(getWidth()));
-    float ny = juce::jlimit(0.0f, 1.0f, e.position.y / static_cast<float>(getHeight()));
-    if (auto* p = state.getParameter("vecX")) p->setValueNotifyingHost(nx);
+void VectorJoystick::updateFromMouse(const juce::MouseEvent& e) {
+    float nx = juce::jlimit(0.0f, 1.0f, e.position.x / static_cast<float>(getWidth()));    
+float ny = juce::jlimit(0.0f, 1.0f, e.position.y / static_cast<float>(getHeight()));
+     if (auto* p = state.getParameter("vecX")) p->setValueNotifyingHost(nx);
     if (auto* p = state.getParameter("vecY")) p->setValueNotifyingHost(ny);
     repaint();
 }
@@ -134,7 +135,7 @@ void PresetFlowDarkEditor::paint(juce::Graphics& g) {
     g.drawEllipse(80.0f - r, 145.0f - r, r * 2.0f, r * 2.0f, 2.0f);
     for (int i = 0; i < 8; ++i) {
         float ang = i * 0.785398f;
-        drawDiamond(g, 80.0f +* (r + 8.0f), 145.0f +* (r + 8.0f),ce::Colour(0xffe0f2fe), juce::Colours::white);
+        drawDiamond(g, 80.0f + std::cos(ang) * (r + 8.0f), 145.0f + std::sin(ang) * (r + 8.0f), 3.5f, juce::Colour(0xffe0f2fe), juce::Colours::white);
     }
 }
 
