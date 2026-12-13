@@ -203,14 +203,10 @@ void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer,midi
             }
 
             const double inc = freq / currentSampleRate;
-            v.phaseA += inc; v.phaseB += inc * 1.005; v.phaseC += inc * 0.995; v.phaseD += inc * 2.0;
-
-            float mix = wA * renderOsc(preset.waveform, v.phaseA)
+           float mix = wA * renderOsc(preset.waveform, v.phaseA)
                       + wB * renderOsc(2, v.phaseB)
                       + wC * renderOsc(1, v.phaseC) * 0.7f
                       + wD * renderOsc(3, v.phaseD) * 0.8f;
-
-            sample += mix * static_cast<float>(env) * v.velocity * 0.25f;
         }
 
         float ampMod = 1.0f;
