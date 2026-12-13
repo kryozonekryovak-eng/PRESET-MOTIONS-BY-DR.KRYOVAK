@@ -22,8 +22,8 @@ juce_add_plugin(PresetFlowDark
 )
 
 target_sources(PresetFlowDark PRIVATE
-    PluginProcessor.cpp
-    PluginEditor.cpp
+    PRESET-MOTIONS-BY-DR.KRYOVAK/Source/PluginProcessor.cpp
+    PRESET-MOTIONS-BY-DR.KRYOVAK/Source/PluginEditor.cpp
 )
 
 target_compile_definitions(PresetFlowDark PUBLIC
@@ -33,7 +33,8 @@ target_compile_definitions(PresetFlowDark PUBLIC
 )
 
 target_link_libraries(PresetFlowDark PRIVATE
-juce::juce_dsp
+    juce::juce_audio_utils
+    juce::juce_dsp
     juce::juce_gui_basics
     juce::juce_gui_extra
 PUBLIC
