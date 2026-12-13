@@ -1,62 +1,17 @@
-#include "PluginProcessor.h"
-#include "DarkTrapPresets.h"
+#include "PluginEditor.h"
 
-PresetFlowDarkProcessor::PresetFlowDarkProcessor()
-    : AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true)
-                                      .withOutput("Output", juce::AudioChannelSet::stereo(), true))
-    , apvts(*this, nullptr, juce::Identifier("PresetFlowDark"), createParameterLayout())
-{
-    apvts.state.setValueNotifyingHost(juce::Identifier("presetIndex"), 0);
+AlienTechLookAndFeel::AlienTechLookAndFeel() {
+    setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
 }
 
-void PresetFlowDarkProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock*/) {
-    currentSampleRate = sampleRate;
+PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
+    : AudioProcessorEditor(&p), processor(p) {
+    setLookAndFeel(&alienLnf);
+    setSize(860, 420);
 }
 
-void PresetFlowDarkProcessor::releaseResources() {}
-
-bool PresetFlowDarkProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
-    return layouts.getMainInputBusSet().getChannelCount(0) <= 2 &&
-           layouts.getMainOutputBusSet().getChannelCount(0) <= 2;
+void PresetFlowDarkEditor::paint(juce::Graphics& g) {
+    g.fillAll(juce::Colours::black);
 }
 
-void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
-    juce::ScopedNoDenormals noDenormals;
-    buffer.clear();
-}
-
-juce::AudioProcessorEditor* PresetFlowDarkProcessor::createEditor() {
-    return new PresetFlowDarkEditor(*this);
-}
-
-const juce::String PresetFlowDarkProcessor::getProgramName(int index) {
-    return getDarkTrapPresets()[index].name;
-}
-
-void PresetFlowDarkProcessor::setCurrentProgram(int index) {
-    currentPresetIndex.store(index);
-}
-
-void PresetFlowDarkProcessor::getStateInformation(juce::MemoryBlock& destData) {
-    juce::MemoryOutputStream stream(destData, false);
-    stream.writeInt(currentPresetIndex.load());
-}
-
-void PresetFlowDarkProcessor::setStateInformation(const void* data, int sizeInBytes) {
-    juce::MemoryInputStream stream(data, (size_t)sizeInBytes, false);
-    if (stream.getTotalLength() >= 4)
-        currentPresetIndex.store(stream.readInt());
-}
-
-juce::AudioProcessorValueTreeState::ParameterLayout PresetFlowDarkProcessor::createParameterLayout() {
-    using namespace juce;
-    ParameterLayout layout;
-    layout.add(std::make_unique<AudioParameterFloat>("volume", "Volume", 0.f, 1.f, 0.5f));
-    layout.add(std::make_unique<AudioParameterFloat>("attack", "Attack", 0.f, 2.f, 0.01f));
-    layout.add(std::make_unique<AudioParameterFloat>("sustain", "Sustain", 0.f, 1.f, 0.5f));
-    layout.add(std::make_unique<AudioParameterFloat>("release", "Release", 0.f, 2.f, 0.3f));
-    layout.add(std::make_unique<AudioParameterFloat>("hp", "Highpass", 20.f, 1000.f, 20.f));
-    layout.add(std::make_unique<AudioParameterFloat>("lp", "Lowpass", 1000.f, 20000.f, 20000.f));
-    layout.add(std::make_unique<AudioParameterFloat>("delayMix", "Delay Mix", 0.f, 1.f, 0.f));
-    return layout;
-}
+void PresetFlowDarkEditor::resized() {}
