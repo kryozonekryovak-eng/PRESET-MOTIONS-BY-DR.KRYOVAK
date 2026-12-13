@@ -24,7 +24,8 @@ public:
     int getNumPrograms() override { return static_cast<int>(getDarkTrapPresets().size()); }
     int getCurrentProgram() override { return currentPresetIndex.load(); }
     void setCurrentProgram(int index) override;
-    const jugetProgramName(int index) override;::String&) override {}
+    const juce::String getProgramName(int index) override;
+    void changeProgramName(int, const juce::String&) override {}
 
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
@@ -36,7 +37,7 @@ public:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-    struct Voice {
+     struct Voice {
         bool active = false;
         int midiNote = 0;
         float velocity = 0.0f;
