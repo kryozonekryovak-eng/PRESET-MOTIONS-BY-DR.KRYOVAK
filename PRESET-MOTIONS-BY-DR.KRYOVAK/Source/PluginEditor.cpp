@@ -210,8 +210,8 @@ void VectorJoystick::mouseUp(const juce::MouseEvent&) {
 
 void VectorJoystick::updateFromMouse(const juce::MouseEvent& e) {
     if (getWidth() <= 0 || getHeight() <= 0) return;
-    float nx = juce::jlimit(0.0f, 1.0f, e.position.x / static_cast<float>(getWidth()));
-    float ny = juce::jlimit(0.0f, 1.0f, e.position.y / static_cast<float>(getHeight()));
+    float nx = juce::jlimit(0.0f, 1.0f, (float)e.position.x / static_cast<float>(getWidth()));
+    float ny = juce::jlimit(0.0f, 1.0f, (float)e.position.y / static_cast<float>(getHeight()));
     if (auto* px = state.getParameter("vecX")) px->setValueNotifyingHost(nx);
     if (auto* py = state.getParameter("vecY")) py->setValueNotifyingHost(ny);
     repaint();
