@@ -48,7 +48,7 @@ inline const std::vector<DarkTrapPreset>& getDarkTrapPresets() {
         { "022", "Iron Gong Bell",        DarkTrapCategory::Bells,   1, 11.f, 0.15f, 3.8f, 240.f, 4200.f, 2.6f, 0.005f,0.68f, 0.10f, 0.95f, {60, 63, 67, 68} },
         { "023", "Wraith Bamboo",         DarkTrapCategory::Flutes,  2,  6.f, 0.00f, 1.0f,  18.f, 2700.f, 2.4f, 0.055f,0.24f, 0.70f, 0.36f, {60, 63, 65, 63} },
         { "024", "Dusk Piccolo",          DarkTrapCategory::Flutes,  3,  8.f, 0.00f, 2.0f,  28.f, 3400.f, 2.8f, 0.045f,0.20f, 0.68f, 0.30f, {65, 68, 72, 68} },
-        { "025", "Cryptic Recorder", Dark2, 5.f, 0.05f, 1.5f, 22.f, 2500.f, 2.1f, 0.05f, 0.22f, 0.74f, 0.34f, {62, 65, 69, 65} },
+        { "025", "Cryptic Recorder", DarkTrapCategory::Flutes, 2, 5.f, 0.05f, 1.5f, 22.f, 2500.f, 2.1f, 0.05f, 0.22f, 0.74f, 0.34f, {62, 65, 69, 65} },
         { "026", "Foggy Bansuri",         DarkTrapCategory::Flutes,  3,  9.f, 0.00f, 2.5f,  35.f, 3100.f, 3.2f, 0.065f,0.26f, 0.72f, 0.40f, {67, 70, 74, 70} },
         { "027", "Goliath Brass",         DarkTrapCategory::Brass,   0, 22.f, 0.65f, 1.0f,   0.f, 1800.f, 3.5f, 0.045f,0.32f, 0.78f, 0.38f, {36, 43, 48, 49} },
         { "028", "Valhalla Horn",         DarkTrapCategory::Brass,   0, 28.f, 0.70f, 1.0f,  18.f, 1450.f, 3.9f, 0.065f,0.36f, 0.82f, 0.46f, {33, 40, 45, 46} },
