@@ -1,82 +1,65 @@
-#include "PluginProcessor.h"
-#include "PluginEditor.h"
+#pragma once
 
-PresetFlowDarkProcessor::PresetFlowDarkProcessor()
-    : AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true)
-                                      .withOutput("Output", juce::AudioChannelSet::stereo(), true))
-    , apvts(*this, nullptr, juce::Identifier("PresetFlowDark"), createParameterLayout())
-{
-}
+#include <JuceHeader.h>
 
-void PresetFlowDarkProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock*/) {
-    currentSampleRate = sampleRate;
-}
+class PresetFlowDarkProcessor : public juce::AudioProcessor {
+public:
+    PresetFlowDarkProcessor();
+    ~PresetFlowDarkProcessor() override = default;
 
-void PresetFlowDarkProcessor::releaseResources() {}
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+    bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
+    void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
-bool PresetFlowDarkProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
-    if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::mono()
-     && layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
-        return false;
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
 
-    return true;
-}
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 2.0; }
 
-void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& /*midi*/) {
-    juce::ScopedNoDenormals noDenormals;
-    buffer.clear();
-}
+    int getNumPrograms() override;
+    int getCurrentProgram() override;
+    void setCurrentProgram(int index) override;
+    const juce::String getProgramName(int index) override;
+    void changeProgramName(int, const juce::String&) override {}
 
-juce::AudioProcessorEditor* PresetFlowDarkProcessor::createEditor() {
-    return new PresetFlowDarkEditor(*this);
-}
+    void getStateInformation(juce::MemoryBlock& destData) override;
+    void setStateInformation(const void* data, int sizeInBytes) override;
 
-const juce::String PresetFlowDarkProcessor::getProgramName(int index) {
-    return getDarkTrapPresets()[index].name;
-}
+    juce::AudioProcessorValueTreeState apvts;
+    std::atomic<int> currentPresetIndex { 0 };
+    std::atomic<float> currentRmsLevel { 0.0f };
 
-void PresetFlowDarkProcessor::setCurrentProgram(int index) {
-    currentPresetIndex.store(index);
-}
+private:
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-void PresetFlowDarkProcessor::getStateInformation(juce::MemoryBlock& destData) {
-    auto state = apvts.copyState();
-    std::unique_ptr<juce::XmlElement> xml (state.createXml());
-    copyXmlToBinary (*xml, destData);
-}
+    struct Voice {
+        bool active = false;
+        int midiNote = 0;
+        float velocity = 0.0f;
+        double phaseA = 0.0, phaseB = 0.0, phaseC = 0.0, phaseD = 0.0, phaseSub = 0.0, phaseFm = 0.0;
+        double envTime = 0.0;
+        bool releasing = false;
+        double releaseStartVal = 0.0;
+        double releaseTime = 0.0;
+    };
 
-void PresetFlowDarkProcessor::setStateInformation(const void* data, int sizeInBytes) {
-    std::unique_ptr<juce::XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
-    if (xmlState.get() != nullptr)
-        if (xmlState->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xmlState));
-}
+    static constexpr int kNumVoices = 8;
+    std::array<Voice, kNumVoices> voices;
 
-juce::AudioProcessorValueTreeState::ParameterLayout PresetFlowDarkProcessor::createParameterLayout() {
-    using namespace juce;
-    std::vector<std::unique_ptr<RangedAudioParameter>> params;
-    params.push_back(std::make_unique<AudioParameterFloat>("volume", "Volume", 0.f, 1.f, 0.5f));
-    params.push_back(std::make_unique<AudioParameterFloat>("attack", "Attack", 0.f, 2.f, 0.01f));
-    params.push_back(std::make_unique<AudioParameterFloat>("sustain", "Sustain", 0.f, 1.f, 0.5f));
-    params.push_back(std::make_unique<AudioParameterFloat>("release", "Release", 0.f, 2.f, 0.3f));
-    params.push_back(std::make_unique<AudioParameterFloat>("hp", "Highpass", 20.f, 1000.f, 20.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("lp", "Lowpass", 1000.f, 20000.f, 20000.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("delayMix", "Delay Mix", 0.f, 1.f, 0.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("lfoRate", "LFO Rate", 0.f, 20.f, 0.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("gateMode", "Gate Mode", 0.f, 7.f, 0.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("spin", "Spin", 0.f, 3.f, 0.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("chordMode", "Chord Mode", 0.f, 2.f, 0.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("chordRoot", "Chord Root", 0.f, 11.f, 0.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("autoFlick", "Auto Flick", 0.f, 1.f, 0.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("sidechain", "Sidechain", 0.f, 1.f, 0.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("gateOn", "Gate On", 0.f, 1.f, 0.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("texturize", "Texturize", 0.f, 1.f, 0.f));
-    params.push_back(std::make_unique<AudioParameterFloat>("vecX", "Vector X", 0.f, 1.f, 0.5f));
-    params.push_back(std::make_unique<AudioParameterFloat>("vecY", "Vector Y", 0.f, 1.f, 0.5f));
-    params.push_back(std::make_unique<AudioParameterFloat>("presetIndex", "Preset Index", 0.f, 99.f, 0.f));
-    return { params.begin(), params.end() };
-}
+    juce::dsp::StateVariableTPTFilter<float> hpFilterL, hpFilterR;
+    juce::dsp::StateVariableTPTFilter<float> lpFilterL, lpFilterR;
 
-void PresetFlowDarkProcessor::noteOn(int /*note*/, float /*vel*/) {}
-void PresetFlowDarkProcessor::noteOff(int /*note*/) {}
-float PresetFlowDarkProcessor::renderOsc(int /*type*/, double /*phase*/) { return 0.f; }
+    std::vector<float> delayBufL, delayBufR;
+    int delayWritePos = 0;
+    double currentSampleRate = 44100.0;
+
+    void noteOn(int note, float vel);
+    void noteOff(int note);
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PresetFlowDarkProcessor)
+};
