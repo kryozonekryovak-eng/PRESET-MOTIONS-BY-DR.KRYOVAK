@@ -28,8 +28,7 @@ public:
         auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
 
         // Outer value arc
-        auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle)
-        g.setColour(g.strokePath(bgArc,juce::Path valArc;
+        auto angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
         valArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, angle, true);
         g.setColour(juce::Colour(0xffff6b00));
         g.strokePath(valArc, juce::PathStrokeType(3.0f));
