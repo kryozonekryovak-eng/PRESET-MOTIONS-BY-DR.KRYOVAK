@@ -82,7 +82,7 @@ static void drawLed(juce::Graphics& g, float cx, float cy, float targetX, float 
     float spread = 0.28f;
     juce::Path beam;
     beam.startNewSubPath(cx, cy);
-    beam.lineTo(cx + std::cos(ang - spread) * len, cy +- spread) * len);ang + spread) * len, cy + std::sin(ang + spread) * len);
+    beam.lineTo(cx + std::cos(ang - spread) * len, cy + std::sin(ang - spread) * len);
     beam.closeSubPath();
     juce::ColourGradient beamGrad(c.withAlpha(0.35f), cx, cy, c.withAlpha(0.0f),
                                   cx + std::cos(ang) * len, cy + std::sin(ang) * len, false);
@@ -278,7 +278,7 @@ void PresetFlowDarkEditor::paint(juce::Graphics& g) {
 
     g.setColour(juce::Colour(0xd0050814));
     g.fillRoundedRectangle(474.0f, 18.0f, 290.0f, 26.0f, 5.0f);
-    g.setColour(g.drawRoundedRectangle(474.0f, 18.0f, 290.0f, 26.0f, 5.0f, 1.2f);
+    drawLed(g, getWidth() - 24.0f, 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
     g.setColour(juce::Colours::white);
     g.setFont(14.0f);
     g.drawText(processor.getProgramName(processor.getCurrentProgram()), 478, 19, 282, 24, juce::Justification::centred);
