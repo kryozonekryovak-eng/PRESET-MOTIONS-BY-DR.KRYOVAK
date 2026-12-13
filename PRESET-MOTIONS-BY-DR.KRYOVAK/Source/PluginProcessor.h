@@ -14,10 +14,9 @@ public:
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
+
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override { return true; }
-
-    const jugetName() const override { return JucePlugin_Name; } override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 2.0; }
@@ -25,8 +24,7 @@ public:
     int getNumPrograms() override { return static_cast<int>(getDarkTrapPresets().size()); }
     int getCurrentProgram() override { return currentPresetIndex.load(); }
     void setCurrentProgram(int index) override;
-    const juce::String getProgramName(int index) override;
-    void changeProgramName(int, const juce::String&) override {}
+    const jugetProgramName(int index) override;::String&) override {}
 
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
@@ -55,7 +53,9 @@ private:
     juce::dsp::StateVariableTPTFilter<float> hpFilterL, hpFilterR;
     juce::dsp::StateVariableTPTFilter<float> lpFilterL, lpFilterR;
 
-delayBufL, delayBufR; = 0.0;
+    std::vector<float> delayBufL, delayBufR;
+    int delayWritePos = 0;
+    double spinPhase = 0.0;
     double stepSampleCounter = 0.0;
     int stepIndex = 0;
     double currentSampleRate = 44100.0;
