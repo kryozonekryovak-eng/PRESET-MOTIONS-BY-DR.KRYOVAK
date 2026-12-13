@@ -1,18 +1,19 @@
 #include "PluginEditor.h"
 
 namespace {
-class Alienjuce::LookAndFeel_V4 {AndFeel() {
+class AlienTechjuce::LookAndFeel_V4 {Feel() {
         setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xd00b1120));
         setColour(juce::ComboBox::textColourId, juce::Colours::white);
         setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff38bdf8));
         setColour(juce::ComboBox::arrowColourId, juce::Colour(0xffff4db8));
         setColour(juce::PopupMenu::backgroundColourId, juce::Colour(0xff090d1a));
         setColour(juce::PopupMenu::textColourId, juce::Colours::white);
-        setColour(juce::PopupMenu::highlightedBackgroundColourId, juce::Colour(0x6038bdf8));
-        setColour(juce::TextButton::buttonColourId, juce::Colour(0xd00f172a));
-        setColour(juce::TextButton::buttonOnColourId,setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+        setColour(juce::PopupMenu::highlightedBackgroundColourId,setColour(juce::TextButton::buttonColourId, juce::Colour(0xd00f172a));
+        setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xd0ff2a85));
+        setColour(juce::TextButton::textColourOffId, juce::Colours::white);
         setColour(juce::TextButton::textColourOnId, juce::Colours::white);
-        setColour(juce::Slider::textBoxTextColourId, jusetColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+        setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
+        setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
     }
 
     void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
@@ -35,9 +36,7 @@ class Alienjuce::LookAndFeel_V4 {AndFeel() {
         g.strokePath(valArc, juce::PathStrokeType(3.0f));
 
         float r = radius * 0.80f;
-        juce::Path oct;
-        for (int i = 0; i < 8; ++i) {
-            float a = angle + i * 0.785398f;
+        oct; i * 0.785398f;
             float px = cx + std::cos(a) * r;
             float py = cy + std::sin(a) * r;
             if (i == 0) oct.startNewSubPath(px, py);
@@ -57,10 +56,7 @@ class Alienjuce::LookAndFeel_V4 {AndFeel() {
             g.drawLine(cx, cy, cx + std::cos(a) * r, cy + std::sin(a) * r, 0.8f);
         }
         g.setColour(juce::Colours::white);
-        g.drawLine(cx, cy, cx + std::sin(angle) * r, cy - std::cos(angle) * r, 2.2f);
-    }
-
-    void drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool, bool) override {
+        g.drawLine(cx, cy, cx +* r, cy - std::cos(angle) * r, 2.2f);    void drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool, bool) override {
         auto r = b.getLocalBounds().toFloat().reduced(1.5f);
         bool on = b.getToggleState();
         g.setColour(on ? juce::Colour(0xd0ff2a85) : juce::Colour(0xd00b1120));
@@ -69,8 +65,7 @@ class Alienjuce::LookAndFeel_V4 {AndFeel() {
         g.drawRoundedRectangle(r, 5.0f, 1.5f);
         g.setColour(juce::Colours::white);
         g.setFont(juce::Font(11.0f, juce::Font::bold));
-        g.drawText(b.getButtonText(), r, juce::Justification::centred);
-    }
+        g.drawText(b.getButtonText(), r, ju}
 };
 AlienTechLookAndFeel alienLnf;
 }
@@ -79,9 +74,7 @@ static void drawLed(juce::Graphics& g, float cx, float cy, float targetX, float 
     float ang = std::atan2(targetY - cy, targetX - cx);
     float len = 140.0f;
     float spread = 0.28f;
-    juce::Path beam;
-    beam.startNewSubPath(cx, cy);
-    beam.lineTo(cx +- spread) * len, cy + std::sin(ang - spread) * len);
+    beam;ang - spread) * len, cy + std::sin(ang - spread) * len);
     beam.lineTo(cx + std::cos(ang + spread) * len, cy + std::sin(ang + spread) * len);
     beam.closeSubPath();
     juce::ColourGradient beamGrad(c.withAlpha(0.35f), cx, cy, c.withAlpha(0.0f),
@@ -120,7 +113,8 @@ static void drawSubwoofer(juce::Graphics& g, float cx, float cy, float r) {
     g.fillEllipse(cx - rCone, cy - rCone, rCone * 2.0f, rCone * 2.0f);
 
     g.saveState();
-    clip; rCone * 2.0f);
+    juce::Path clip;
+    clip.addEllipse(cx - rCone, cy - rCone, rCone * 2.0f, rCone * 2.0f);
     g.reduceClipRegion(clip);
     g.setColour(juce::Colour(0x28ffffff));
     for (float d = -rCone; d < rCone; d += 5.0f) {
@@ -145,8 +139,8 @@ void VectorJoystick::paint(juce::Graphics& g) {
 
     g.setColour(juce::Colours::white);
     g.setFont(10.0f);
-    g.drawText("A: SAW", 6, 4, 52, 14, juce::Justification::left);
-    g.drawText("B: TRI", getWidth() - 58, 4, 52, 14, juce::g.drawText("C: SQR", 6, getHeight() - 18, 52, 14, juce::Justification::left);
+    g.drawText("A: SAW", 6, 4, 52, 14, jug.drawText("B: TRI", getWidth() - 58, 4, 52, 14, juce::Justification::right);
+    g.drawText("C: SQR", 6, getHeight() - 18, 52, 14, juce::Justification::left);
     g.drawText("D: OCT", getWidth() - 58, getHeight() - 18, 52, 14, juce::Justification::right);
 
     float vx = state.getRawParameterValue("vecX")->load();
@@ -154,7 +148,7 @@ void VectorJoystick::paint(juce::Graphics& g) {
     float bx = getWidth() * 0.5f;
     float by = getHeight() * 0.55f;
     float cx = vx * getWidth();
-    float cy = vy * getHeight();
+        float cy = vy * getHeight();
 
     for (int i = 3; i >= 1; --i) {
         float rw = 12.0f + i * 7.0f;
@@ -172,13 +166,15 @@ void VectorJoystick::paint(juce::Graphics& g) {
     g.fillRoundedRectangle(cx - 11.0f, cy - 14.0f, 22.0f, 28.0f, 6.0f);
     g.setColour(juce::Colour(0xffff1e56));
     g.fillRoundedRectangle(cx - 12.0f, cy - 16.0f, 24.0f, 10.0f, 4.0f);
-    g.setColour(g.drawRoundedRectangle(cx - 11.0f, cy - 14.0f, 22.0f, 28.0f, 6.0f, 1.2f);
+    g.setColour(juce::Colours::white);
+    g.drawRoundedRectangle(cx - 11.0f, cy - 14.0f, 22.0f, 28.0f, 6.0f, 1.2f);
 }
 
 void VectorJoystick::mouseDown(const juce::MouseEvent& e) { updateFromMouse(e); }
 void VectorJoystick::mouseDrag(const juce::MouseEvent& e) { updateFromMouse(e); }
 
-void VectorJoystick::updateFromMouse(conste) {, 1.0f, e.position.x / static_cast<float>(getWidth()));
+void VectorJoystick::updateFromMouse(const juce::MouseEvent& e) {
+    float nx = juce::jlimit(0.0f, 1.0f, e.position.x / static_cast<float>(getWidth()));
     float ny = juce::jlimit(0.0f, 1.0f, e.position.y / static_cast<float>(getHeight()));
     if (auto* p = state.getParameter("vecX")) p->setValueNotifyingHost(nx);
     if (auto* p = state.getParameter("vecY")) p->setValueNotifyingHost(ny);
@@ -227,7 +223,7 @@ PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
     atkAtt = std::make_unique<SliderAtt>(p.apvts, "attack", atkSlider);
     susAtt = std::make_unique<SliderAtt>(p.apvts, "sustain", susSlider);
     relAtt = std::make_unique<SliderAtt>(p.apvts, "release", relSlider);
-    hpAtt  = std::make_unique<SliderAtt>(p.apvts, "hp", hpSlider);
+       hpAtt  = std::make_unique<SliderAtt>(p.apvts, "hp", hpSlider);
     lpAtt  = std::make_unique<SliderAtt>(p.apvts, "lp", lpSlider);
     delayAtt = std::make_unique<SliderAtt>(p.apvts, "delayMix", delaySlider);
 
@@ -247,7 +243,8 @@ PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
 
 void PresetFlowDarkEditor::timerCallback() { repaint(); }
 
-void PresetFlowDarkEditor::paint(g) {c), 0.0f, 0.0f,
+void PresetFlowDarkEditor::paint(juce::Graphics& g) {
+    juce::ColourGradient iri(juce::Colour(0xffe2e8f0), 0.0f, 0.0f,
                              juce::Colour(0xffa855f7), static_cast<float>(getWidth()), static_cast<float>(getHeight()), false);
     iri.addColour(0.45, juce::Colour(0xff38bdf8));
     g.setGradientFill(iri);
@@ -270,7 +267,8 @@ void PresetFlowDarkEditor::paint(g) {c), 0.0f, 0.0f,
     drawLed(g, 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xffff1e56));
     drawLed(g, getWidth() - 24.0f, getHeight() - 24.0f, 140.0f, 200.0f, juce::Colour(0xff00b4ff));
 
-    g.setColour(g.setFont(juce::Font(18.0f, juce::Font::bold));
+    g.setColour(juce::Colour(0xff0f172a));
+    g.setFont(juce::Font(18.0f, juce::Font::bold));
     g.drawText("PRESET-FLOW BY DR.KRYOVAK", 46, 18, 360, 26, juce::Justification::left);
 
     g.setColour(juce::Colour(0xd0050814));
@@ -289,7 +287,9 @@ void PresetFlowDarkEditor::paint(g) {c), 0.0f, 0.0f,
     g.setFont(juce::Font(10.5f, juce::Font::bold));
     const char* topLabels[] = { "MASTER", "ATTACK", "SUSTAIN", "RELEASE" };
     for (int i = 0; i < 4; ++i)
-        g.drawText(topLabels[i], 160 + i * 85, 154, 75, 14, juce::const char* botLabels[] = { "HIGHPASS", "LOWPASS", "DELAY" };
+        g.drawText(topLabels[i], 160 + i * 85, 154, 75, 14, juce::Justification::centred);
+
+    const char* botLabels[] = { "HIGHPASS", "LOWPASS", "DELAY" };
     for (int i = 0; i < 3; ++i)
         g.drawText(botLabels[i], 160 + i * 85, 249, 75, 14, juce::Justification::centred);
 }
@@ -305,16 +305,3 @@ void PresetFlowDarkEditor::resized() {
     relSlider.setBounds(415, 70, 75, 84);
     hpSlider.setBounds(160, 165, 75, 84);
     lpSlider.setBounds(245, 165, 75, 84);
-    delaySlider.setBounds(330, 165, 75, 84);
-
-    flickBtn.setBounds(28, 282, 110, 28);
-    scBtn.setBounds(148, 282, 110, 28);
-    gateBtn.setBounds(268, 282, 95, 28);
-    texBtn.setBounds(373, 282, 105, 28);
-
-    lfoBox.setBounds(28, 326, 100, 28);
-    gateBox.setBounds(138, 326, 130, 28);
-    spinBox.setBounds(278, 326, 100, 28);
-    chordModeBox.setBounds(388, 326, 100, 28);
-    chordRootBox.setBounds(498, 326, 80, 28);
-}
