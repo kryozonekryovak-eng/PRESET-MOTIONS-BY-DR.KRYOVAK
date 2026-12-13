@@ -1,73 +1,62 @@
-#pragma once
+#include "PluginProcessor.h"
+#include "DarkTrapPresets.h"
 
-#include "PluginProcessor.h"   // must bring in JUCE and declare PresetFlowDarkProcessor
+PresetFlowDarkProcessor::PresetFlowDarkProcessor()
+    : AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true)
+                                      .withOutput("Output", juce::AudioChannelSet::stereo(), true))
+    , apvts(*this, nullptr, juce::Identifier("PresetFlowDark"), createParameterLayout())
+{
+    apvts.state.setValueNotifyingHost(juce::Identifier("presetIndex"), 0);
+}
 
-//==============================================================================
-// Custom look for knobs, toggle buttons, combo boxes and popup menus
-class AlienTechLookAndFeel : public juce::LookAndFeel_V4 {
-public:
-    AlienTechLookAndFeel();
+void PresetFlowDarkProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock*/) {
+    currentSampleRate = sampleRate;
+}
 
-    void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
-                          float sliderPos, float rotaryStartAngle, float rotaryEndAngle,
-                          juce::Slider& slider) override;
+void PresetFlowDarkProcessor::releaseResources() {}
 
-    void drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
-                          bool shouldDrawButtonAsHighlighted,
-                          bool shouldDrawButtonAsDown) override;
-};
+bool PresetFlowDarkProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
+    return layouts.getMainInputBusSet().getChannelCount(0) <= 2 &&
+           layouts.getMainOutputBusSet().getChannelCount(0) <= 2;
+}
 
-//==============================================================================
-// XY pad bound to the "vecX" / "vecY" parameters
-class VectorJoystick : public juce::Component {
-public:
-    explicit VectorJoystick(juce::AudioProcessorValueTreeState& apvts);
+void PresetFlowDarkProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
+    juce::ScopedNoDenormals noDenormals;
+    buffer.clear();
+}
 
-    void paint(juce::Graphics& g) override;
-    void mouseDown(const juce::MouseEvent& e) override;
-    void mouseDrag(const juce::MouseEvent& e) override;
-    void mouseUp(const juce::MouseEvent& e) override;
+juce::AudioProcessorEditor* PresetFlowDarkProcessor::createEditor() {
+    return new PresetFlowDarkEditor(*this);
+}
 
-private:
-    void updateFromMouse(const juce::MouseEvent& e);
+const juce::String PresetFlowDarkProcessor::getProgramName(int index) {
+    return getDarkTrapPresets()[index].name;
+}
 
-    juce::AudioProcessorValueTreeState& state;
+void PresetFlowDarkProcessor::setCurrentProgram(int index) {
+    currentPresetIndex.store(index);
+}
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VectorJoystick)
-};
+void PresetFlowDarkProcessor::getStateInformation(juce::MemoryBlock& destData) {
+    juce::MemoryOutputStream stream(destData, false);
+    stream.writeInt(currentPresetIndex.load());
+}
 
-//==============================================================================
-class PresetFlowDarkEditor : public juce::AudioProcessorEditor,
-                             private juce::Timer {
-public:
-    explicit PresetFlowDarkEditor(PresetFlowDarkProcessor& p);
-    ~PresetFlowDarkEditor() override;
+void PresetFlowDarkProcessor::setStateInformation(const void* data, int sizeInBytes) {
+    juce::MemoryInputStream stream(data, (size_t)sizeInBytes, false);
+    if (stream.getTotalLength() >= 4)
+        currentPresetIndex.store(stream.readInt());
+}
 
-    void paint(juce::Graphics& g) override;
-    void resized() override;
-
-private:
-    void timerCallback() override;
-
-    using SliderAtt = juce::AudioProcessorValueTreeState::SliderAttachment;
-    using ComboAtt  = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
-    using BtnAtt    = juce::AudioProcessorValueTreeState::ButtonAttachment;
-
-    // NOTE: member order matters. Look-and-feel first (destroyed last),
-    // attachments last (destroyed before the controls they point at).
-    PresetFlowDarkProcessor& audioProcessor;
-    AlienTechLookAndFeel alienLnf;
-
-    VectorJoystick vectorPad;
-
-    juce::Slider volSlider, atkSlider, susSlider, relSlider, hpSlider, lpSlider, delaySlider;
-    juce::TextButton prevBtn, nextBtn;
-    juce::ComboBox lfoBox, gateBox, spinBox, chordModeBox, chordRootBox;
-    juce::ToggleButton flickBtn, scBtn, gateBtn, texBtn;
-
-    std::unique_ptr<SliderAtt> volAtt, atkAtt, susAtt, relAtt, hpAtt, lpAtt, delayAtt;
-    std::unique_ptr<ComboAtt>  lfoAtt, gateAtt, spinAtt, chordModeAtt, chordRootAtt;
-    std::unique_ptr<BtnAtt>    flickAtt, scAtt, gateBtnAtt, texAtt;
-
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PresetFlowDarkEditor)
-};
+juce::AudioProcessorValueTreeState::ParameterLayout PresetFlowDarkProcessor::createParameterLayout() {
+    using namespace juce;
+    ParameterLayout layout;
+    layout.add(std::make_unique<AudioParameterFloat>("volume", "Volume", 0.f, 1.f, 0.5f));
+    layout.add(std::make_unique<AudioParameterFloat>("attack", "Attack", 0.f, 2.f, 0.01f));
+    layout.add(std::make_unique<AudioParameterFloat>("sustain", "Sustain", 0.f, 1.f, 0.5f));
+    layout.add(std::make_unique<AudioParameterFloat>("release", "Release", 0.f, 2.f, 0.3f));
+    layout.add(std::make_unique<AudioParameterFloat>("hp", "Highpass", 20.f, 1000.f, 20.f));
+    layout.add(std::make_unique<AudioParameterFloat>("lp", "Lowpass", 1000.f, 20000.f, 20000.f));
+    layout.add(std::make_unique<AudioParameterFloat>("delayMix", "Delay Mix", 0.f, 1.f, 0.f));
+    return layout;
+}
