@@ -1,14 +1,20 @@
 #include "PluginEditor.h"
 
 namespace {
-class AlienTechjuce::LookAndFeel_V4 {Feel() {
+class AlienTechLookAndFeel : public juce::LookAndFeel_V4 {
+public:
+    AlienTechLookAndFeel() {
         setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xd00b1120));
         setColour(juce::ComboBox::textColourId, juce::Colours::white);
         setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff38bdf8));
         setColour(juce::ComboBox::arrowColourId, juce::Colour(0xffff4db8));
         setColour(juce::PopupMenu::backgroundColourId, juce::Colour(0xff090d1a));
         setColour(juce::PopupMenu::textColourId, juce::Colours::white);
-        setColour(juce::PopupMenu::highlightedBackgroundColourId,setColour(juce::TextButton::buttonColourId, juce::Colour(0xd00f172a));
+        // RECONSTRUCTED: these two lines were cut off in the original
+        setColour(juce::PopupMenu::highlightedBackgroundColourId, juce::Colour(0xffff2a85));
+        setColour(juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
+
+        setColour(juce::TextButton::buttonColourId, juce::Colour(0xd00f172a));
         setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xd0ff2a85));
         setColour(juce::TextButton::textColourOffId, juce::Colours::white);
         setColour(juce::TextButton::textColourOnId, juce::Colours::white);
@@ -36,7 +42,11 @@ class AlienTechjuce::LookAndFeel_V4 {Feel() {
         g.strokePath(valArc, juce::PathStrokeType(3.0f));
 
         float r = radius * 0.80f;
-        oct; i * 0.785398f;
+
+        // RECONSTRUCTED: octagon knob body
+        juce::Path oct;
+        for (int i = 0; i < 8; ++i) {
+            float a = angle + i * 0.785398f;
             float px = cx + std::cos(a) * r;
             float py = cy + std::sin(a) * r;
             if (i == 0) oct.startNewSubPath(px, py);
@@ -55,8 +65,13 @@ class AlienTechjuce::LookAndFeel_V4 {Feel() {
             float a = angle + i * 0.785398f;
             g.drawLine(cx, cy, cx + std::cos(a) * r, cy + std::sin(a) * r, 0.8f);
         }
+
+        // RECONSTRUCTED: white pointer line (12 o'clock = angle 0 in JUCE)
         g.setColour(juce::Colours::white);
-        g.drawLine(cx, cy, cx +* r, cy - std::cos(angle) * r, 2.2f);    void drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool, bool) override {
+        g.drawLine(cx, cy, cx + std::sin(angle) * r, cy - std::cos(angle) * r, 2.2f);
+    }
+
+    void drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool, bool) override {
         auto r = b.getLocalBounds().toFloat().reduced(1.5f);
         bool on = b.getToggleState();
         g.setColour(on ? juce::Colour(0xd0ff2a85) : juce::Colour(0xd00b1120));
@@ -65,7 +80,8 @@ class AlienTechjuce::LookAndFeel_V4 {Feel() {
         g.drawRoundedRectangle(r, 5.0f, 1.5f);
         g.setColour(juce::Colours::white);
         g.setFont(juce::Font(11.0f, juce::Font::bold));
-        g.drawText(b.getButtonText(), r, ju}
+        g.drawText(b.getButtonText(), r, juce::Justification::centred);
+    }
 };
 AlienTechLookAndFeel alienLnf;
 }
@@ -74,7 +90,11 @@ static void drawLed(juce::Graphics& g, float cx, float cy, float targetX, float 
     float ang = std::atan2(targetY - cy, targetX - cx);
     float len = 140.0f;
     float spread = 0.28f;
-    beam;ang - spread) * len, cy + std::sin(ang - spread) * len);
+
+    // RECONSTRUCTED: light-beam triangle
+    juce::Path beam;
+    beam.startNewSubPath(cx, cy);
+    beam.lineTo(cx + std::cos(ang - spread) * len, cy + std::sin(ang - spread) * len);
     beam.lineTo(cx + std::cos(ang + spread) * len, cy + std::sin(ang + spread) * len);
     beam.closeSubPath();
     juce::ColourGradient beamGrad(c.withAlpha(0.35f), cx, cy, c.withAlpha(0.0f),
@@ -135,11 +155,14 @@ void VectorJoystick::paint(juce::Graphics& g) {
 
     g.setColour(juce::Colour(0x40ffffff));
     g.drawVerticalLine(getWidth() / 2, 0.0f, static_cast<float>(getHeight()));
-    g.drawHorizontalLine(getHeight() / 2, 0.0f, static_cast<float>(getHeight()));
+    // FIXED: horizontal line must run to the width, not the height
+    g.drawHorizontalLine(getHeight() / 2, 0.0f, static_cast<float>(getWidth()));
 
     g.setColour(juce::Colours::white);
     g.setFont(10.0f);
-    g.drawText("A: SAW", 6, 4, 52, 14, jug.drawText("B: TRI", getWidth() - 58, 4, 52, 14, juce::Justification::right);
+    // RECONSTRUCTED: the A and B labels were merged into one broken line
+    g.drawText("A: SAW", 6, 4, 52, 14, juce::Justification::left);
+    g.drawText("B: TRI", getWidth() - 58, 4, 52, 14, juce::Justification::right);
     g.drawText("C: SQR", 6, getHeight() - 18, 52, 14, juce::Justification::left);
     g.drawText("D: OCT", getWidth() - 58, getHeight() - 18, 52, 14, juce::Justification::right);
 
@@ -148,7 +171,7 @@ void VectorJoystick::paint(juce::Graphics& g) {
     float bx = getWidth() * 0.5f;
     float by = getHeight() * 0.55f;
     float cx = vx * getWidth();
-        float cy = vy * getHeight();
+    float cy = vy * getHeight();
 
     for (int i = 3; i >= 1; --i) {
         float rw = 12.0f + i * 7.0f;
@@ -195,6 +218,8 @@ PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
     setupSlider(volSlider); setupSlider(atkSlider); setupSlider(susSlider);
     setupSlider(relSlider); setupSlider(hpSlider); setupSlider(lpSlider); setupSlider(delaySlider);
 
+    prevBtn.setButtonText("<");
+    nextBtn.setButtonText(">");
     addAndMakeVisible(prevBtn); addAndMakeVisible(nextBtn);
     prevBtn.onClick = [this] {
         int total = processor.getNumPrograms();
@@ -223,7 +248,7 @@ PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
     atkAtt = std::make_unique<SliderAtt>(p.apvts, "attack", atkSlider);
     susAtt = std::make_unique<SliderAtt>(p.apvts, "sustain", susSlider);
     relAtt = std::make_unique<SliderAtt>(p.apvts, "release", relSlider);
-       hpAtt  = std::make_unique<SliderAtt>(p.apvts, "hp", hpSlider);
+    hpAtt  = std::make_unique<SliderAtt>(p.apvts, "hp", hpSlider);
     lpAtt  = std::make_unique<SliderAtt>(p.apvts, "lp", lpSlider);
     delayAtt = std::make_unique<SliderAtt>(p.apvts, "delayMix", delaySlider);
 
@@ -239,6 +264,14 @@ PresetFlowDarkEditor::PresetFlowDarkEditor(PresetFlowDarkProcessor& p)
     texAtt = std::make_unique<BtnAtt>(p.apvts, "texturize", texBtn);
 
     startTimerHz(30);
+}
+
+// RECONSTRUCTED: the original file was cut off before this point.
+// If your PluginEditor.h already defines this destructor inline, delete this block.
+// If the header does not declare it, add:  ~PresetFlowDarkEditor() override;
+PresetFlowDarkEditor::~PresetFlowDarkEditor() {
+    stopTimer();
+    setLookAndFeel(nullptr);
 }
 
 void PresetFlowDarkEditor::timerCallback() { repaint(); }
@@ -305,3 +338,19 @@ void PresetFlowDarkEditor::resized() {
     relSlider.setBounds(415, 70, 75, 84);
     hpSlider.setBounds(160, 165, 75, 84);
     lpSlider.setBounds(245, 165, 75, 84);
+
+    // RECONSTRUCTED: everything below was cut off in the original.
+    // Positions are my best-fit layout; nudge them to match your original design.
+    delaySlider.setBounds(330, 165, 75, 84);
+
+    lfoBox.setBounds(40, 290, 110, 26);
+    gateBox.setBounds(160, 290, 140, 26);
+    spinBox.setBounds(310, 290, 100, 26);
+    chordModeBox.setBounds(420, 290, 110, 26);
+    chordRootBox.setBounds(540, 290, 80, 26);
+
+    flickBtn.setBounds(40, 335, 130, 30);
+    scBtn.setBounds(180, 335, 130, 30);
+    gateBtn.setBounds(320, 335, 130, 30);
+    texBtn.setBounds(460, 335, 130, 30);
+}
